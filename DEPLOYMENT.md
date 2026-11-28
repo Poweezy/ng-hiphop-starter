@@ -72,7 +72,7 @@ NEXT_PUBLIC_SENTRY_DSN=""
 
 ### 2. Database Migration
 
-**Local development (SQLite):**
+**Local development (PostgreSQL required — SQLite is not supported by the schema):**
 ```bash
 npm run db:generate
 npx prisma db push
@@ -80,7 +80,7 @@ npm run db:seed
 ```
 
 **Production (PostgreSQL):**
-1. Update `prisma/schema.prisma`:
+1. Confirm `prisma/schema.prisma` already declares the PostgreSQL datasource (no change needed):
 ```prisma
 datasource db {
   provider = "postgresql"
@@ -354,7 +354,7 @@ Set `UPSTASH_REDIS_REST_URL` and `UPSTASH_REDIS_REST_TOKEN` in production.
 
 The app's API is **same-origin** (the browser UI calls `/api/*` from the same host), so
 no cross-origin resource sharing is required for normal operation. A defense-in-depth
-CSRF/origin guard in `middleware.ts` rejects any state-changing request whose `Origin`
+CSRF/origin guard in `proxy.ts` rejects any state-changing request whose `Origin`
 header does not match the `Host` header.
 
 If you expose the API to a **different** frontend origin, add explicit CORS headers in
@@ -509,7 +509,6 @@ Key indexes:
 - `QuoteSubmission`: `(approved, is_featured, display_until)`
 - `GraffitiSubmission`: `(approved, display_until)`
 - `Song`: `(is_active)`
-- `LyricGame`: `(is_active)`
 
 ## Troubleshooting
 

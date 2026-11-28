@@ -17,6 +17,14 @@
 
 These decisions narrow the validation target but do not establish access to, or the state of, any live environment. Do not request or record production credentials in these documents.
 
+## Owner decisions recorded (2026-11-26)
+
+- **Hosting:** Leave Vercel. Deploy the Next.js application to **Cloudflare Workers** — Cloudflare's current recommended path for full-stack Next.js (classic Pages is not recommended for Node-dependent apps).
+- **Database:** Leave Supabase. Use **Neon PostgreSQL**, accessed from Workers through **Cloudflare Hyperdrive** with a Prisma driver adapter. The Prisma schema and all four existing migrations are preserved unchanged.
+- **Object storage:** Leave Supabase Storage. Use **Cloudflare R2** — public media bucket + private quarantine bucket, custom-domain delivery, and edge image transformations replacing server-side `sharp`.
+- **Design:** Owner requested a design upgrade to parity with mainstream music platforms; see `docs/product/DESIGN_PROPOSAL.md`.
+- **Status:** Design proposal and migration plan delivered (`docs/architecture/CLOUDFLARE_MIGRATION_PLAN.md`); implementation not yet started. Constraints carried forward: no staging/production migrations, deployments, or configuration changes without explicit owner approval. These decisions supersede the 2026-11-03 hosting records above.
+
 ## Planning assumptions
 
 - The application remains a Next.js monolith unless measured needs justify a service boundary.

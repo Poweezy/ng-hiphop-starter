@@ -58,16 +58,3 @@ review.md
 reality-checker-report.md
 backend-architecture-report.md
 TODO.md
-docs/
-!/docs/
-!/docs/project/
-!/docs/project/BASELINE_AUDIT.md
-!/docs/project/TECHNICAL_DEBT.md
-!/docs/project/SECURITY_ASSESSMENT.md
-!/docs/project/UX_AUDIT.md
-!/docs/project/TESTING_BASELINE.md
-!/docs/project/ARCHITECTURE_ASSESSMENT.md
-!/docs/project/RISK_REGISTER.md
-!/docs/project/ROADMAP.md
-.vercel
-.env*

@@ -74,7 +74,7 @@ npm run db:studio        # Open database GUI
 1. Visit homepage
 2. Submit a quote (Community Quotes section)
 3. Upload graffiti art
-4. Play lyric guessing game
+4. Join the Best Lyrics competition
 
 ## Environment variables
 
@@ -113,8 +113,7 @@ See `.env.example` for the full list. Key vars:
 
 ### Database Connection Error
 ```bash
-# Reset database
-rm prisma/dev.db
+# Re-apply schema and seed (PostgreSQL only — SQLite is not supported)
 npm run db:push
 npm run db:seed
 ```
