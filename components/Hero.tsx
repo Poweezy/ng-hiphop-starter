@@ -114,12 +114,14 @@ export default function Hero({ slogan }: HeroProps) {
           min-height: 100vh;
           min-height: 100dvh;
           display: flex;
-          align-items: center;
+          align-items: flex-end;
           justify-content: center;
           position: relative;
           overflow: hidden;
           text-align: center;
-          padding: 80px clamp(16px, 4vw, 48px) 120px;
+          /* Bottom-anchored: the graffiti wordmark owns the top of the art,
+             so text lives in the darkened lower band and never collides. */
+          padding: 120px clamp(16px, 4vw, 48px) 140px;
         }
 
         /* ── Background ── */
@@ -149,6 +151,17 @@ export default function Hero({ slogan }: HeroProps) {
           position: relative;
           z-index: 10;
           max-width: 1000px;
+          margin-bottom: 4vh;
+        }
+
+        /* Legibility scrim so text stays readable over the art texture */
+        .hero-content::before {
+          content: '';
+          position: absolute;
+          inset: -48px -24px -32px;
+          background: radial-gradient(ellipse 90% 80% at 50% 60%, rgba(3,3,5,0.55) 0%, transparent 75%);
+          z-index: -1;
+          pointer-events: none;
         }
 
         .hero-brand {
@@ -308,6 +321,8 @@ export default function Hero({ slogan }: HeroProps) {
         }
 
         @media (max-width: 640px) {
+          .hero-section { padding-bottom: 120px; }
+          .hero-content { margin-bottom: 0; }
           .hero-slogan { font-size: clamp(2.8rem, 12vw, 4rem); }
           .cta-container { flex-direction: column; align-items: stretch; }
           .hero-btn-primary, .hero-btn-ghost { justify-content: center; }

@@ -21,8 +21,16 @@ interface MusicLibraryProps {
     songs: Song[];
 }
 
+const toQueueSong = (song: Song) => ({
+    id: song.id,
+    title: song.title,
+    file_url: song.file_url,
+    cover_url: song.cover_url,
+    description: song.description,
+});
+
 export default function MusicLibrary({ songs }: MusicLibraryProps) {
-    const { currentSong, isPlaying, play, pause, syncPlaying } = useAudio();
+    const { currentSong, isPlaying, play, pause, syncPlaying, playQueue } = useAudio();
     const [searchQuery, setSearchQuery] = useState('');
 
     const playSong = (song: Song, el?: HTMLAudioElement) => {
@@ -30,16 +38,26 @@ export default function MusicLibrary({ songs }: MusicLibraryProps) {
             pause();
             return;
         }
-        play({ id: song.id, title: song.title, file_url: song.file_url, cover_url: song.cover_url, description: song.description }, el);
+        play(toQueueSong(song), el);
     };
 
     const handlePlayAll = () => {
-        if (songs.length > 0) playSong(songs[0]);
+        if (songs.length > 0) playQueue(songs.map(toQueueSong), 0);
     };
 
     const handleShuffle = () => {
-        if (songs.length > 0) playSong(songs[Math.floor(Math.random() * songs.length)]);
+        if (songs.length === 0) return;
+        const start = Math.floor(Math.random() * songs.length);
+        playQueue(songs.map(toQueueSong), start);
     };
+
+    const filtered = (songs ?? []).filter((song) => {
+        const q = searchQuery.toLowerCase();
+        return (
+            song.title.toLowerCase().includes(q) ||
+            (song.description?.toLowerCase().includes(q) ?? false)
+        );
+    });
 
     if (!songs || songs.length === 0) {
         return (
@@ -107,14 +125,16 @@ export default function MusicLibrary({ songs }: MusicLibraryProps) {
                 </div>
 
                 <div className="library-grid">
-                    {songs
-                        .filter((song) => {
-                            const q = searchQuery.toLowerCase();
-                            return (
-                                song.title.toLowerCase().includes(q) ||
-                                (song.description?.toLowerCase().includes(q) ?? false)
-                            );
-                        })
+                    {filtered.length === 0 ? (
+                        <div className="library-no-results">
+                            <EmptyState
+                                icon={<HeadphonesIcon size={48} />}
+                                title={`No matches for "${searchQuery}"`}
+                                description="Try a different search term."
+                                action={{ label: 'Clear search', onClick: () => setSearchQuery('') }}
+                            />
+                        </div>
+                    ) : filtered
                         .map((song, idx) => {
                         let links: { spotify?: string; apple?: string; distro?: string; publisher?: string } = {};
                         if (typeof song.distribution_links === 'string' && song.distribution_links) {
@@ -340,6 +360,11 @@ export default function MusicLibrary({ songs }: MusicLibraryProps) {
                     .library-search-input {
                         max-width: 100%;
                     }
+                }
+
+                .library-no-results {
+                    grid-column: 1 / -1;
+                    padding: 48px 0;
                 }
 
                 .library-grid {

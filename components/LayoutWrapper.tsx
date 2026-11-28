@@ -6,6 +6,7 @@ import Navigation from '@/components/Navigation';
 import { ToastProvider } from '@/components/ToastProvider';
 import CookieConsent from '@/components/CookieConsent';
 import MiniPlayer from '@/components/MiniPlayer';
+import PlayerBar from '@/components/PlayerBar';
 import BottomNavigation from '@/components/BottomNavigation';
 import { MailIcon } from './icons';
 
@@ -21,6 +22,7 @@ export default function LayoutWrapper({ children }: { children: React.ReactNode 
             {!isAdmin && <Navigation />}
             <main id="main-content">{children}</main>
             {!isAdmin && <MiniPlayer />}
+            {!isAdmin && <PlayerBar />}
             {!isAdmin && <BottomNavigation />}
             {/* Legal footer renders on EVERY page, including /admin */}
             <footer className="disclaimer-footer" role="contentinfo" aria-label="Site footer">
