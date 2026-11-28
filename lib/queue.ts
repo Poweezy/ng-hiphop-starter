@@ -3,7 +3,6 @@ import crypto from "crypto";
 import { captureQueueError } from "./observability";
 import {
   calculateBackoffMs,
-  MAX_POLL_INTERVAL,
   MIN_POLL_INTERVAL,
   nextPollDelayMs,
 } from "./queue-timing";
