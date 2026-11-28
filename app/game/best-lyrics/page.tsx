@@ -120,7 +120,10 @@ export default async function BestLyricsPage() {
 
       const [winnersData, submissionsData, subscribersData] = await Promise.all([
         prisma.winner.findMany({
-          where: { competitionId: activeCompetition.id },
+          where: {
+            competitionId: activeCompetition.id,
+            announcementStatus: { in: ['published', 'announced'] },
+          },
           include: {
             prize: true,
             submission: {

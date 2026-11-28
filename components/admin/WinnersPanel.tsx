@@ -48,6 +48,8 @@ export default function WinnersPanel({ initialWinners }: Props) {
 
   const [deleteId, setDeleteId] = useState<string | null>(null);
   const [deleteLoading, setDeleteLoading] = useState(false);
+  const [statusLoadingId, setStatusLoadingId] = useState<string | null>(null);
+  const [notifyLoadingId, setNotifyLoadingId] = useState<string | null>(null);
 
   const filtered = winners.filter(w => {
     if (!filter) return true;
@@ -172,6 +174,54 @@ export default function WinnersPanel({ initialWinners }: Props) {
     setDeleteId(null);
   };
 
+  const handlePublish = async (winnerId: string) => {
+    setStatusLoadingId(winnerId);
+    try {
+      const res = await fetch(`/api/winners/${winnerId}`, {
+        method: 'PATCH',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ announcementStatus: 'published' }),
+      });
+      if (res.ok) {
+        const data = await res.json();
+        setWinners(prev => prev.map(w => (w.id === winnerId ? { ...w, ...data.data } : w)));
+        toast.success('Winner published');
+      } else {
+        const err = await res.json().catch(() => null);
+        toast.error(err?.error?.message || 'Failed to publish winner');
+      }
+    } catch {
+      toast.error('Network error');
+    }
+    setStatusLoadingId(null);
+  };
+
+  const handleNotify = async (competitionId: string) => {
+    setNotifyLoadingId(competitionId);
+    try {
+      const res = await fetch(`/api/competitions/${competitionId}/notify`, { method: 'POST' });
+      const data = await res.json().catch(() => null);
+      if (res.ok) {
+        const notified = data?.data?.notified ?? 0;
+        toast.success(data?.data?.message || `Notified ${notified} subscriber(s)`);
+        if (data?.data?.winnerAnnounced) {
+          setWinners(prev =>
+            prev.map(w =>
+              w.competitionId === competitionId && w.announcementStatus === 'published'
+                ? { ...w, announcementStatus: 'announced' }
+                : w,
+            ),
+          );
+        }
+      } else {
+        toast.error(data?.error?.message || 'Failed to notify subscribers');
+      }
+    } catch {
+      toast.error('Network error');
+    }
+    setNotifyLoadingId(null);
+  };
+
   const getPositionIcon = (pos: number) => {
     const color = pos === 1 ? '#FBBF24' : pos === 2 ? '#CBD5E1' : '#D97706';
     if (pos <= 3) return <MedalIcon size={30} style={{ color }} />;
@@ -210,12 +260,25 @@ export default function WinnersPanel({ initialWinners }: Props) {
         <div className="form-stack">
           {Object.entries(grouped).map(([compTitle, compWinners]) => (
             <div key={compTitle} className="glass-panel glass-panel--padded">
-              <h3 className="admin-section-title admin-section-title--green" style={{ marginBottom: 16 }}>
-                {compTitle}
-              </h3>
+              <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', gap: 12, marginBottom: 16, flexWrap: 'wrap' }}>
+                <h3 className="admin-section-title admin-section-title--green" style={{ marginBottom: 0 }}>
+                  {compTitle}
+                </h3>
+                <button
+                  type="button"
+                  className="btn btn-secondary btn-xs"
+                  onClick={() => handleNotify(compWinners[0].competitionId)}
+                  disabled={
+                    notifyLoadingId === compWinners[0].competitionId ||
+                    !compWinners.some(w => w.announcementStatus === 'published' || w.announcementStatus === 'announced')
+                  }
+                >
+                  {notifyLoadingId === compWinners[0].competitionId ? 'Notifying...' : 'Notify subscribers'}
+                </button>
+              </div>
               <div className="form-stack">
                 {compWinners.sort((a, b) => a.position - b.position).map(winner => (
-                  <div key={winner.id} className={`admin-card ${winner.announcementStatus === 'published' ? 'admin-card--featured' : ''}`}>
+                  <div key={winner.id} className={`admin-card ${winner.announcementStatus === 'published' || winner.announcementStatus === 'announced' ? 'admin-card--featured' : ''}`}>
                     <div className="admin-card-header">
                       <div className="admin-card-body">
                         <div style={{ display: 'flex', alignItems: 'center', gap: 12, marginBottom: 6 }}>
@@ -243,6 +306,16 @@ export default function WinnersPanel({ initialWinners }: Props) {
                         </span>
                       </div>
                       <div className="admin-card-actions">
+                        {winner.announcementStatus === 'pending' && (
+                          <button
+                            type="button"
+                            onClick={() => handlePublish(winner.id)}
+                            className="btn btn-primary btn-xs"
+                            disabled={statusLoadingId === winner.id}
+                          >
+                            {statusLoadingId === winner.id ? 'Publishing...' : 'Publish'}
+                          </button>
+                        )}
                         <button onClick={() => setDeleteId(winner.id)} className="btn-danger btn-xs">
                           Remove
                         </button>

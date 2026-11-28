@@ -1,6 +1,7 @@
 import { NextRequest } from 'next/server';
 import { prisma } from '@/app/db';
 import { requireAdmin } from '@/app/api/_lib/admin';
+import { sendWinnerAnnouncement } from '@/lib/email';
 import { getRequestId, errorResponse, successResponse } from '@/lib/api';
 import { recordRequest } from '@/lib/observability';
 
@@ -25,31 +26,50 @@ export async function POST(req: NextRequest, { params }: { params: Promise<{ id:
       return errorResponse('Competition not found', 404, 'NOT_FOUND');
     }
 
-    const subscribers = await prisma.subscriber.findMany({
-      where: { competitionId: id, subscriptionStatus: 'active' },
-      select: { email: true },
+    const publicWinnerCount = await prisma.winner.count({
+      where: {
+        competitionId: id,
+        announcementStatus: { in: ['published', 'announced'] },
+      },
     });
 
-    if (subscribers.length === 0) {
-      recordRequest('POST', `/api/competitions/${id}/notify`, 200, performance.now() - start, requestId);
-      return successResponse({ message: 'No subscribers to notify', notified: 0 });
+    if (publicWinnerCount === 0) {
+      recordRequest('POST', `/api/competitions/${id}/notify`, 400, performance.now() - start, requestId);
+      return errorResponse(
+        'Publish at least one winner before notifying subscribers',
+        400,
+        'NO_PUBLISHED_WINNERS',
+      );
     }
 
-    const winner = await prisma.winner.findFirst({
-      where: { competitionId: id },
-      include: { submission: { select: { artistAlias: true, lyrics: true } } },
-    });
+    const result = await sendWinnerAnnouncement(id);
 
-    await prisma.subscriber.updateMany({
-      where: { competitionId: id },
-      data: { lastEmailSentAt: new Date() },
-    });
+    if (!result.success && result.sentCount === 0 && result.error) {
+      const status = result.error === 'Competition not found' ? 404 : 400;
+      recordRequest('POST', `/api/competitions/${id}/notify`, status, performance.now() - start, requestId);
+      return errorResponse(result.error, status, 'NOTIFY_FAILED');
+    }
+
+    // 'announced' means a notify attempt completed for published winners.
+    // Keep pending winners unpublished. Leave status unchanged when delivery failed entirely.
+    if (result.success || result.sentCount > 0) {
+      await prisma.winner.updateMany({
+        where: { competitionId: id, announcementStatus: 'published' },
+        data: { announcementStatus: 'announced' },
+      });
+    }
 
     recordRequest('POST', `/api/competitions/${id}/notify`, 200, performance.now() - start, requestId);
     return successResponse({
-      message: 'Notification queued',
-      notified: subscribers.length,
-      winnerAnnounced: !!winner,
+      message:
+        result.sentCount === 0
+          ? 'No verified active subscribers to notify'
+          : result.error
+            ? 'Notification completed with partial delivery failures'
+            : 'Winner announcement emails sent',
+      notified: result.sentCount,
+      winnerAnnounced: result.success || result.sentCount > 0,
+      deliveryError: result.error ?? null,
     });
   } catch (error) {
     console.error('Notify error:', error);

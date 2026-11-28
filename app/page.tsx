@@ -84,8 +84,12 @@ export default async function Home() {
 
     if (activeCompetition) {
       const winnerRecord = await prisma.winner.findFirst({
-        where: { competitionId: activeCompetition.id },
+        where: {
+          competitionId: activeCompetition.id,
+          announcementStatus: { in: ['published', 'announced'] },
+        },
         include: { submission: { select: { lyrics: true, artistAlias: true } } },
+        orderBy: { position: 'asc' },
       });
       if (winnerRecord?.submission) {
         winner = {

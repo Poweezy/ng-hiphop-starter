@@ -261,6 +261,9 @@ export async function sendWinnerAnnouncement(
     where: { id: competitionId },
     include: {
       winners: {
+        where: {
+          announcementStatus: { in: ["published", "announced"] },
+        },
         orderBy: { position: "asc" },
         include: {
           submission: {
@@ -279,7 +282,7 @@ export async function sendWinnerAnnouncement(
   }
 
   if (competition.winners.length === 0) {
-    return { success: false, sentCount: 0, error: "No winners announced yet" };
+    return { success: false, sentCount: 0, error: "No published winners to announce" };
   }
 
   const subscribers = await prisma.subscriber.findMany({

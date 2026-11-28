@@ -122,6 +122,10 @@ export const winnerSelectionSchema = z.object({
   prizeId: z.string().cuid().optional().nullable(),
 });
 
+export const winnerAnnouncementUpdateSchema = z.object({
+  announcementStatus: z.enum(['pending', 'announced', 'published']),
+});
+
 export const subscriberSchema = z.object({
   competitionId: z.string().cuid(),
   email: z.string().trim().toLowerCase().email(),
