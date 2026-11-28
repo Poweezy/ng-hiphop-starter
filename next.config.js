@@ -53,9 +53,10 @@ const nextConfig = {
                         { key: 'Strict-Transport-Security', value: 'max-age=63072000; includeSubDomains; preload' },
                     ] : []),
                     // NOTE: Content-Security-Policy is intentionally NOT set here.
-                    // It is generated per-request in middleware.ts: /admin routes get
-                    // a strict nonce-based policy; everything else gets the tightened
-                    // static policy. Keeping it in one place avoids duplicate headers
+                    // It is generated per-request in proxy.ts (Next 16 middleware
+                    // convention): /admin routes get a strict nonce-based policy;
+                    // everything else gets the tightened static policy. Keeping it
+                    // in one place avoids duplicate headers
                     // (browsers intersect multiple CSPs, which breaks pages).
                 ],
             },
