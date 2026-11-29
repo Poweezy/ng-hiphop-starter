@@ -1,50 +1,35 @@
-import { NextRequest } from 'next/server';
-import { requireAdmin } from '@/app/api/_lib/admin';
-import { getRequestId, errorResponse, successResponse } from '@/lib/api';
-import { recordRequest } from '@/lib/observability';
-import { processQueue, recoverStaleJobs } from '@/lib/queue';
-import { extractBearerToken, isBearerSecretValid } from '@/lib/schedulerAuth';
+import { NextRequest } from "next/server";
+import { requireAdmin } from "@/app/api/_lib/admin";
+import { getRequestId, errorResponse, successResponse } from "@/lib/api";
+import { recordRequest } from "@/lib/observability";
+import { processQueue, recoverStaleJobs } from "@/lib/queue";
 
 /**
- * Queue drain endpoint for environments without a persistent process
- * (serverless scale-to-zero, scheduled cron).
+ * POST /api/queue/drain
  *
- * Two authorized callers:
- *   1. Admin session (POST from the dashboard, or curl with cookies).
- *   2. Platform scheduler — Vercel Cron sends `GET` with
- *      `Authorization: Bearer <CRON_SECRET>` when CRON_SECRET is set
- *      (see vercel.json). Both methods accept either credential so the
- *      endpoint can be exercised manually and by the cron.
+ * Admin-gated queue drain for environments without a persistent process
+ * (serverless scale-to-zero, scheduled cron). Safe to call concurrently:
+ * `claimNextJob()` claims each job atomically, so overlapping invocations
+ * cannot double-execute a job.
  *
- * Fails closed: with CRON_SECRET unset, only an admin session is authorized.
- *
- * Safe to call concurrently: `claimNextJob()` claims each job atomically, so
- * overlapping invocations cannot double-execute a job.
+ * Intended to be wired to a platform scheduler (e.g. a Vercel cron hitting
+ * this endpoint with an admin session/secret) until the queue moves to a
+ * dedicated worker.
  */
-
-async function authorizeDrain(req: NextRequest): Promise<string | null> {
-  const { session } = await requireAdmin();
-  if (session) return null;
-
-  const provided = extractBearerToken(req.headers.get('authorization'));
-  if (isBearerSecretValid(provided, process.env.CRON_SECRET)) return null;
-
-  if (!process.env.CRON_SECRET) {
-    console.error(
-      '[drain] CRON_SECRET is not configured; scheduler invocations are rejected (admin sessions still work)',
-    );
-  }
-  return 'Unauthorized';
-}
-
-async function drain(req: NextRequest, method: 'GET' | 'POST'): Promise<Response> {
+export async function POST(req: NextRequest) {
   const requestId = getRequestId(req);
   const start = performance.now();
   try {
-    const unauthorized = await authorizeDrain(req);
-    if (unauthorized) {
-      recordRequest(method, '/api/queue/drain', 401, performance.now() - start, requestId);
-      return errorResponse(unauthorized, 401, 'UNAUTHORIZED');
+    const { session, error } = await requireAdmin();
+    if (!session) {
+      recordRequest(
+        "POST",
+        "/api/queue/drain",
+        error!.status,
+        performance.now() - start,
+        requestId,
+      );
+      return errorResponse(error!.message, error!.status, "UNAUTHORIZED");
     }
 
     // Recover jobs stranded in "processing" (e.g. a worker that died
@@ -52,22 +37,26 @@ async function drain(req: NextRequest, method: 'GET' | 'POST'): Promise<Response
     const recovered = await recoverStaleJobs();
     await processQueue();
 
-    recordRequest(method, '/api/queue/drain', 200, performance.now() - start, requestId);
+    recordRequest(
+      "POST",
+      "/api/queue/drain",
+      200,
+      performance.now() - start,
+      requestId,
+    );
     return successResponse({
-      message: 'Queue drained',
+      message: "Queue drained",
       recovered,
     });
   } catch (error) {
-    console.error('Queue drain error:', error);
-    recordRequest(method, '/api/queue/drain', 500, performance.now() - start, requestId);
-    return errorResponse('Server error', 500, 'DRAIN_ERROR');
+    console.error("Queue drain error:", error);
+    recordRequest(
+      "POST",
+      "/api/queue/drain",
+      500,
+      performance.now() - start,
+      requestId,
+    );
+    return errorResponse("Server error", 500, "DRAIN_ERROR");
   }
-}
-
-export async function GET(req: NextRequest) {
-  return drain(req, 'GET');
-}
-
-export async function POST(req: NextRequest) {
-  return drain(req, 'POST');
 }
