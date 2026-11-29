@@ -28,6 +28,9 @@ ADMIN_PASSWORD="strong-secure-password"
 # Security
 ADMIN_RESET_SECRET="strong-master-reset-key"
 
+# Background queue scheduler (Vercel Cron sends this as a Bearer token)
+CRON_SECRET="strong-scheduler-secret"
+
 # Rate Limiting (Upstash Redis) - Required in production
 UPSTASH_REDIS_REST_URL="https://..."
 UPSTASH_REDIS_REST_TOKEN="..."
@@ -117,6 +120,30 @@ SEED_DEMO_DATA=true npm run db:seed
 - [ ] Verify JWT token versioning is active (password changes invalidate existing sessions)
 - [ ] Enable Sentry error tracking (`SENTRY_DSN`)
 - [ ] Review CORS policies if exposing API to external frontends
+
+### 4. Background queue and health checks
+
+The durable job queue (email campaigns, moderation notifications) runs inside
+the server process. On serverless hosts the app also exposes an
+admin/scheduler-gated drain endpoint, and `vercel.json` schedules Vercel Cron
+to invoke it:
+
+- `vercel.json` schedules `GET /api/queue/drain` every 5 minutes (`*/5 * * * *`).
+  Vercel Cron automatically attaches `Authorization: Bearer $CRON_SECRET` when
+  the `CRON_SECRET` environment variable is set — generate one with
+  `openssl rand -base64 24` and add it to your project's environment variables.
+- **Plan note:** the Vercel Hobby plan runs cron jobs at most once per day. Use
+  a Pro plan (or an external scheduler such as QStash) for the 5-minute cadence;
+  a once-daily schedule means queued work waits up to a day between drains.
+- The endpoint is safe to call concurrently and fails closed: without
+  `CRON_SECRET`, only an authenticated admin session can drain the queue.
+
+Health checks for uptime monitors:
+
+- `GET /api/health` — lightweight liveness probe (200, no database access).
+- `GET /api/health?deep=1` — also verifies PostgreSQL with a `SELECT 1` and
+  returns 503 when the database is unreachable. Point your monitor's paging
+  check at this URL.
 
 ## Deployment options
 

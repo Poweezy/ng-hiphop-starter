@@ -1,6 +1,6 @@
-'use client';
+"use client";
 
-import type { ReactNode } from 'react';
+import type { ReactNode } from "react";
 
 interface ErrorStateProps {
   icon?: ReactNode;
@@ -15,14 +15,24 @@ interface ErrorStateProps {
  * Standard error state: distinct from empty/no-results, with a retry action.
  * Used wherever a data fetch fails at runtime (library, portal, sections).
  */
-export default function ErrorState({ icon, title, description, requestId, onRetry }: ErrorStateProps) {
+export default function ErrorState({
+  icon,
+  title,
+  description,
+  requestId,
+  onRetry,
+}: ErrorStateProps) {
   return (
     <div className="error-state" role="alert">
       {icon && <div className="error-state-icon">{icon}</div>}
       <h3 className="error-state-title">{title}</h3>
       <p className="error-state-desc">{description}</p>
       {onRetry && (
-        <button type="button" onClick={onRetry} className="btn btn-primary error-state-action">
+        <button
+          type="button"
+          onClick={onRetry}
+          className="btn btn-primary error-state-action"
+        >
           Try again
         </button>
       )}
