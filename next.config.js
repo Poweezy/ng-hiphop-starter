@@ -21,6 +21,11 @@ const nextConfig = {
                 protocol: 'https',
                 hostname: 'images.unsplash.com',
             },
+            // Supabase Storage (song covers, graffiti uploads)
+            {
+                protocol: 'https',
+                hostname: '*.supabase.co',
+            },
             {
                 protocol: 'https',
                 hostname: 'picsum.photos',

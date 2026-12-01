@@ -4,10 +4,7 @@ import Image from 'next/image';
 import { motion } from 'framer-motion';
 import { MusicNoteIcon, TrophyIcon } from './icons';
 
-interface HeroProps {
-  slogan: string;
-}
-export default function Hero({ slogan }: HeroProps) {  return (
+export default function Hero() {  return (
     <section id="hero" className="hero-section">
       {/* Full-bleed hero art background */}
       <div className="hero-bg" aria-hidden="true">        <Image
@@ -25,38 +22,11 @@ export default function Hero({ slogan }: HeroProps) {  return (
       </div>
 
       {/* Content */}
-      <div className="hero-content">        <motion.div
-          initial={{ opacity: 0, y: -10 }}
-          animate={{ opacity: 1, y: 0 }}
-          transition={{ duration: 0.6, delay: 0.1 }}
-          className="hero-brand"
-        >          NERD GAUGE
-        </motion.div>
+      <div className="hero-content">
+        {/* Visually hidden heading keeps the page's h1 semantics — the
+            hero art carries the NERD GAUGE wordmark visually. */}
+        <h1 className="sr-only">Nerd Gauge — Built by Bars, Raised by Beats</h1>
 
-        <motion.h1
-          className="hero-slogan"
-          aria-label={slogan}
-          initial="hidden"
-          animate="visible"
-          variants={{
-            hidden: { opacity: 0 },
-            visible: {
-              opacity: 1,
-              transition: { staggerChildren: 0.08, delayChildren: 0.2 },
-            },
-          }}
-        >            {slogan.split(' ').map((word, index) => (
-            <motion.span
-              key={index}
-              variants={{
-                hidden: { opacity: 0, y: 50 },
-                visible: { opacity: 1, y: 0, transition: { duration: 0.9, ease: [0.16, 1, 0.3, 1] } },
-              }}
-              style={{ display: 'inline-block', marginRight: '0.18em' }}
-            >
-              {word}
-            </motion.span>
-          ))}        </motion.h1>
         <motion.div
           initial={{ width: 0 }}
           animate={{ width: '80px' }}
@@ -76,14 +46,6 @@ export default function Hero({ slogan }: HeroProps) {  return (
             <TrophyIcon size={18} aria-hidden="true" /> Test Your Ear
           </a>
         </motion.div>
-
-        <motion.p
-          initial={{ opacity: 0 }}
-          animate={{ opacity: 1 }}
-          transition={{ duration: 0.8, delay: 0.8 }}
-          className="hero-value-prop"
-        >          Fresh hiphop, killer bars can you keep up?
-        </motion.p>
       </div>
 
       {/* Scroll indicator */}
@@ -159,14 +121,6 @@ export default function Hero({ slogan }: HeroProps) {  return (
           margin-bottom: 4vh;
         }
 
-        /* Street Press kicker: volt bars flanking the brand line */
-        .hero-brand::before,
-        .hero-brand::after {
-          content: '—';
-          color: var(--color-volt-deep);
-          margin: 0 12px;
-        }
-
         /* Legibility scrim so text stays readable over the art texture */
         .hero-content::before {
           content: '';
@@ -177,29 +131,7 @@ export default function Hero({ slogan }: HeroProps) {  return (
           pointer-events: none;
         }
 
-        .hero-brand {
-          font-family: var(--font-condensed);
-          font-size: clamp(0.9rem, 2vw, 1.2rem);
-          font-weight: 900;
-          letter-spacing: 0.4em;
-          text-transform: uppercase;
-          color: var(--color-volt);
-          margin-bottom: 20px;
-        }
 
-        .hero-slogan {
-          font-family: var(--font-display);
-          font-size: clamp(3.2rem, 9vw, 7rem);
-          font-weight: 900;
-          letter-spacing: -0.01em;
-          text-transform: uppercase;
-          line-height: 1.0;
-          margin-bottom: 28px;
-          color: var(--color-white);
-          text-wrap: balance;
-          /* Poster print: ink text with volt offset layer */
-          text-shadow: 4px 4px 0 rgba(201, 247, 58, 0.9);
-        }
 
         .accent-line {
           height: 5px;

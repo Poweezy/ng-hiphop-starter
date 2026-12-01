@@ -99,7 +99,7 @@ const organizationJsonLd = {
     name: 'Nerd Gauge',
     alternateName: ['NG', 'NG Hip Hop'],
     url: 'https://ng-hiphop.com',
-    logo: 'https://ng-hiphop.com/images/logo.jpg',
+    logo: 'https://ng-hiphop.com/images/logo.png',
     genre: 'Hip Hop',
 };
 
