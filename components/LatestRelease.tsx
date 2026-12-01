@@ -24,7 +24,11 @@ export default function LatestRelease({ song }: LatestReleaseProps) {
     if (!song) {
         return (
             <section id="latest-release" className="section release-section">
-                <div className="container">
+                {/* Section background image — keeps the section art-directed
+                    even when no track has been published yet */}
+                <div className="release-bg-section" aria-hidden="true" />
+                <div className="release-bg-overlay release-bg-overlay--empty" aria-hidden="true" />
+                <div className="container release-empty-container">
                     <div className="section-badge">Latest Drop</div>
                     <EmptyState
                         icon={<MusicNoteIcon size={56} />}
@@ -32,6 +36,46 @@ export default function LatestRelease({ song }: LatestReleaseProps) {
                         description="The first track hasn't gone live. Check back soon."
                     />
                 </div>
+                <style jsx>{`
+                    /* Background layers must be styled inside this branch —
+                       styled-jsx scopes per return block. */
+                    .release-bg-section {
+                        position: absolute;
+                        inset: -60px;
+                        background-image: url('/images/latestdrop section.webp');
+                        background-size: cover;
+                        background-position: center;
+                        filter: blur(4px) saturate(1.1) brightness(0.75);
+                        opacity: 1;
+                        pointer-events: none;
+                        z-index: 0;
+                    }
+
+                    .release-bg-overlay {
+                        position: absolute;
+                        inset: 0;
+                        z-index: 1;
+                        pointer-events: none;
+                    }
+
+                    .release-empty-container {
+                        position: relative;
+                        z-index: 10;
+                    }
+
+                    /* Scrim for the empty state: lighter than before so the
+                       record-sleeve art reads through, still dark enough for
+                       AA text contrast */
+                    .release-bg-overlay--empty {
+                        background:
+                            radial-gradient(ellipse 70% 60% at 50% 50%, rgba(10,10,11,0.45) 0%, rgba(10,10,11,0.25) 60%, transparent 100%),
+                            linear-gradient(180deg,
+                                rgba(10,10,11,0.55) 0%,
+                                rgba(10,10,11,0.3) 45%,
+                                rgba(10,10,11,0.6) 100%
+                            );
+                    }
+                `}</style>
             </section>
         );
     }
