@@ -136,12 +136,6 @@ export default function CommunityQuote({ featuredQuote }: CommunityQuoteProps) {
                         transition={{ duration: 0.8, ease: "easeOut" }}
                         className="featured-section"
                     >
-                        <div className="community-intro">
-                            <div className="section-badge">Community Voice</div>
-                            <h2 className="section-title">The Culture <br /><span>Speaks</span></h2>
-                            <p className="section-subtitle">Real talk from the Nerd Gauge community.</p>
-                        </div>
-
                         <motion.div 
                             id="community-quote-card"
                             className="vinyl-quote-card"
@@ -320,7 +314,7 @@ export default function CommunityQuote({ featuredQuote }: CommunityQuoteProps) {
                     display: grid;
                     grid-template-columns: 1.2fr 0.8fr;
                     gap: 80px;
-                    align-items: center;
+                    align-items: start; /* both columns start at the hero baseline */
                 }
 
                 #community-quote-card,
@@ -328,9 +322,7 @@ export default function CommunityQuote({ featuredQuote }: CommunityQuoteProps) {
                     scroll-margin-top: 96px;
                 }
 
-                .community-intro {
-                    margin-bottom: 40px;
-                }
+
 
                 @media (max-width: 1024px) {
                     .quotes-layout {
@@ -350,7 +342,7 @@ export default function CommunityQuote({ featuredQuote }: CommunityQuoteProps) {
                     border: 1px solid rgba(255, 255, 255, 0.1);
                     border-radius: 40px;
                     padding: 80px 60px 60px;
-                    margin-top: 40px;
+                    margin-top: 0;
                     position: relative;
                     overflow: hidden;
                     box-shadow: 0 40px 100px rgba(0, 0, 0, 0.5), inset 0 0 0 1px rgba(139, 92, 246, 0.1);
