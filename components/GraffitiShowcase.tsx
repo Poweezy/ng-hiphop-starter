@@ -4,7 +4,8 @@ import { useState, useEffect, useRef } from 'react';
 import Image from 'next/image';
 import { motion, useMotionValue, useTransform } from 'framer-motion';
 import Modal from './Modal';
-import { SprayCanIcon, XIcon } from './icons';
+import { XIcon } from './icons';
+import SectionHero from './SectionHero';
 
 interface Graffiti {
     id: string;
@@ -152,24 +153,23 @@ export default function GraffitiShowcase({ graffiti = [] }: GraffitiShowcaseProp
 
     return (
         <section id="graffiti" className="section graffiti-section">
+            <SectionHero
+                image="/images/section-heroes/wall.webp"
+                eyebrow="Gallery"
+                title="The Wall"
+                subtitle="Art. Culture. Expression."
+                imagePosition="70% center"
+            >
+                <a href="#graffiti-grid" className="btn btn-primary">Explore the Gallery</a>
+                <button onClick={() => setShowSubmit(true)} className="hero-btn-ghost">Submit Your Art</button>
+            </SectionHero>
             <div className="graffiti-bg-blur" aria-hidden="true" />
             <div className="graffiti-bg-spray" aria-hidden="true" />
             <div className="graffiti-bg-texture" aria-hidden="true" />
             <div className="graffiti-bg-overlay" aria-hidden="true" />
             <div className="container" style={{ position: 'relative', zIndex: 10 }}>
-                <div className="section-header">
-                    <div>
-                        <div className="section-badge">Gallery</div>
-                        <h2 className="section-title">Graffiti Wall</h2>
-                        <p className="section-subtitle">Urban art from the Nerd Gauge community.</p>
-                    </div>
-                    <button onClick={() => setShowSubmit(true)} className="btn btn-primary submit-btn">
-                        <span><SprayCanIcon size={18} /></span> Tag the Wall
-                    </button>
-                </div>
-
                 {graffiti.length > 0 ? (
-                    <motion.div 
+                    <motion.div id="graffiti-grid"  
                         initial="hidden"
                         whileInView="show"
                         viewport={{ once: true }}
@@ -320,41 +320,12 @@ export default function GraffitiShowcase({ graffiti = [] }: GraffitiShowcaseProp
                     pointer-events: none;
                 }
 
-                .section-header {
-                    display: flex;
-                    justify-content: space-between;
-                    align-items: flex-end;
-                    margin-bottom: 60px;
-                    gap: 24px;
-                }
-
-                @media (max-width: 640px) {
-                    .section-header {
-                        flex-direction: column;
-                        align-items: flex-start;
-                    }
-                }
-
-                .submit-btn {
-                    padding: 12px 32px;
-                    transition: all 0.3s ease;
-                }
-
-                .submit-btn:hover {
-                    transform: translateY(-2px);
-                    box-shadow: 0 8px 25px rgba(139, 92, 246, 0.4);
-                }
-
-                .submit-btn:focus-visible {
-                    outline: 2px solid var(--color-purple);
-                    outline-offset: 2px;
-                }
-
                 .graffiti-grid {
                     display: grid;
                     grid-template-columns: repeat(auto-fill, minmax(300px, 1fr));
                     gap: 32px;
                     perspective: 1000px;
+                    scroll-margin-top: 96px;
                 }
 
                 .graffiti-card {

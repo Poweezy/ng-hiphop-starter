@@ -3,6 +3,7 @@
 import { useState, useEffect, useRef } from 'react';
 import { motion } from 'framer-motion';
 import { useSession } from 'next-auth/react';
+import Image from 'next/image';
 import { FlagIcon, MedalIcon, MicIcon, TrophyIcon } from './icons';
 
 interface Prize {
@@ -253,25 +254,43 @@ export default function BestLyricsPortalClient({ competition, winners, recentSub
 
   return (
     <div className="best-lyrics-page-wrapper">
-      {/* HERO */}
-      <section className="section best-lyrics-hero">
+      {/* HERO — The Cypher */}
+      <section className="section best-lyrics-hero cypher-hero">
+        <div className="cypher-hero-bg" aria-hidden="true">
+          <Image
+            src="/images/section-heroes/cypher.jpg"
+            alt=""
+            fill
+            priority
+            sizes="100vw"
+            quality={80}
+            className="cypher-hero-img"
+            style={{ objectFit: 'cover', objectPosition: '70% center' }}
+          />
+          <div className="cypher-hero-scrim" />
+        </div>
         <div className="container">
           <motion.div
             initial={{ opacity: 0, y: 30 }}
             animate={{ opacity: 1, y: 0 }}
             transition={{ duration: 0.7, ease: 'easeOut' }}
-            className="best-lyrics-hero-inner"
+            className="best-lyrics-hero-inner cypher-hero-inner"
           >
-            <span className="section-badge">Competition</span>
-            <h1 className="best-lyrics-title">BEST LYRICS</h1>
-            <p className="best-lyrics-subtitle">Drop your hardest bars. Let the community decide.</p>
-            <div className="best-lyrics-hero-actions">
+            <span className="section-hero-eyebrow cypher-eyebrow">
+              <span className="section-hero-eyebrow-mark cypher-eyebrow-mark" aria-hidden="true" />
+              Best Lyrics Competition
+            </span>
+            <h1 className="best-lyrics-title cypher-title">THE CYPHER</h1>
+            <p className="best-lyrics-subtitle cypher-subtitle">Write. Compete. Win.</p>
+            <div className="best-lyrics-hero-actions cypher-hero-actions">
               <button onClick={scrollToSubmission} className="hero-btn-primary">
-                ENTER COMPETITION
+                ENTER BEST LYRICS
               </button>
-              <button onClick={() => document.getElementById('recent-submissions')?.scrollIntoView({ behavior: 'smooth' })} className="hero-btn-ghost">
-                RECENT DROPS
-              </button>
+              {winners.length > 0 && (
+                <button onClick={() => document.getElementById('winners')?.scrollIntoView({ behavior: 'smooth' })} className="hero-btn-ghost">
+                  SEE WINNERS
+                </button>
+              )}
             </div>
           </motion.div>
         </div>
@@ -512,7 +531,7 @@ export default function BestLyricsPortalClient({ competition, winners, recentSub
 
       {/* WINNERS */}
       {competitionHasEnded && winners.length > 0 && (
-        <section className="section section-alt">
+        <section id="winners" className="section section-alt">
           <div className="container">
             <motion.div
               initial={{ opacity: 0, y: 20 }}
@@ -724,6 +743,79 @@ export default function BestLyricsPortalClient({ competition, winners, recentSub
           position: relative;
           text-align: center;
           padding: clamp(80px, 12vw, 140px) 0 clamp(60px, 8vw, 100px);
+        }
+
+        /* The Cypher — art-directed photographic hero (gold + volt accent) */
+        .cypher-hero {
+          display: flex;
+          align-items: flex-end;
+          min-height: clamp(360px, 56vh, 640px);
+          padding: clamp(64px, 10vh, 110px) 0;
+          overflow: hidden;
+          isolation: isolate;
+          border-bottom: 2px solid var(--color-volt-dark);
+        }
+
+        .cypher-hero-bg {
+          position: absolute;
+          inset: 0;
+          z-index: -1;
+          pointer-events: none;
+        }
+
+        .cypher-hero-scrim {
+          position: absolute;
+          inset: 0;
+          background:
+            linear-gradient(90deg, rgba(10, 10, 11, 0.88) 0%, rgba(10, 10, 11, 0.62) 42%, rgba(10, 10, 11, 0.3) 70%, rgba(10, 10, 11, 0.45) 100%),
+            linear-gradient(180deg, rgba(10, 10, 11, 0.4) 0%, rgba(10, 10, 11, 0.1) 45%, rgba(10, 10, 11, 0.65) 100%);
+        }
+
+        .cypher-hero-inner { text-align: left; }
+
+        #winners { scroll-margin-top: 96px; }
+
+        .cypher-eyebrow { color: #FBBF24; }
+
+        .cypher-eyebrow-mark {
+          background: #FBBF24;
+        }
+
+        .cypher-hero .cypher-title {
+          color: var(--color-white);
+          background: none;
+          -webkit-text-fill-color: currentColor;
+          text-shadow: 3px 3px 0 rgba(10, 10, 11, 0.85);
+          max-width: 12ch;
+        }
+
+        .cypher-hero .cypher-subtitle {
+          color: rgba(242, 239, 231, 0.82);
+          margin: 0;
+        }
+
+        section.cypher-hero .best-lyrics-hero-actions.cypher-hero-actions {
+          justify-content: flex-start;
+          margin-top: 28px;
+        }
+        section.cypher-hero .best-lyrics-hero-inner.cypher-hero-inner {
+          text-align: left;
+          margin: 0;
+        }
+
+        @media (max-width: 640px) {
+          .cypher-hero-scrim {
+            background:
+              linear-gradient(180deg, rgba(10, 10, 11, 0.62) 0%, rgba(10, 10, 11, 0.45) 40%, rgba(10, 10, 11, 0.88) 100%);
+          }
+          .cypher-hero .best-lyrics-hero-actions {
+            flex-direction: column;
+            align-items: stretch;
+          }
+          .cypher-hero .best-lyrics-hero-actions > * {
+            justify-content: center;
+            text-align: center;
+          }
         }
 
         .best-lyrics-hero-inner {
