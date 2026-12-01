@@ -136,6 +136,12 @@ export default function CommunityQuote({ featuredQuote }: CommunityQuoteProps) {
                         transition={{ duration: 0.8, ease: "easeOut" }}
                         className="featured-section"
                     >
+                        <div className="community-intro">
+                            <div className="section-badge">Community Voice</div>
+                            <h2 className="section-title">The Culture <br /><span>Speaks</span></h2>
+                            <p className="section-subtitle">Real talk from the Nerd Gauge community.</p>
+                        </div>
+
                         <motion.div 
                             id="community-quote-card"
                             className="vinyl-quote-card"
@@ -320,6 +326,10 @@ export default function CommunityQuote({ featuredQuote }: CommunityQuoteProps) {
                 #community-quote-card,
                 #community-quote-form {
                     scroll-margin-top: 96px;
+                }
+
+                .community-intro {
+                    margin-bottom: 40px;
                 }
 
                 @media (max-width: 1024px) {
