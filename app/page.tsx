@@ -44,7 +44,6 @@ export const metadata: Metadata = {
 export default async function Home() {
   let sloganEntry: { text: string } | null = null;
   let activeSong: { id: string; title: string; description: string | null; file_url: string; cover_url: string; distribution_links: string | null; publisher_link: string | null } | null = null;
-  let featuredQuote: { id: string; quote_text: string; submitted_by: string } | null = null;
   let graffitiItems: { id: string; image_url: string; artist_name: string }[] = [];
   let activeCompetition: { id: string; title: string; type: string; endDate: string; is_active: boolean } | null = null;
   let winner: { lyric_text: string; correct_artist: string } | null = null;
@@ -62,16 +61,9 @@ export default async function Home() {
       };
     }
 
-    [sloganEntry, activeSong, featuredQuote, graffitiItems] = await Promise.all([
+    [sloganEntry, activeSong, graffitiItems] = await Promise.all([
       prisma.slogan.findUnique({ where: { id: 1 } }),
       prisma.song.findFirst({ where: { is_active: true }, orderBy: { updatedAt: 'desc' } }),
-      prisma.quoteSubmission.findFirst({
-        where: {
-          approved: true,
-          is_featured: true,
-          OR: [{ display_until: null }, { display_until: { gte: new Date() } }],
-        },
-      }),
       prisma.graffitiSubmission.findMany({
         where: {
           approved: true,
@@ -111,7 +103,7 @@ export default async function Home() {
     <>
       <Hero slogan={slogan} />
       <LatestRelease song={activeSong} />
-      <CommunityQuote featuredQuote={featuredQuote} />
+      <CommunityQuote />
       <GraffitiShowcase graffiti={graffitiItems} />
       {activeCompetition && <CompetitionBanner competition={activeCompetition} winner={winner} />}
     </>
