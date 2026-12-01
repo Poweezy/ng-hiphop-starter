@@ -153,6 +153,8 @@ export default function GraffitiShowcase({ graffiti = [] }: GraffitiShowcaseProp
     return (
         <section id="graffiti" className="section graffiti-section">
             <div className="graffiti-bg-blur" aria-hidden="true" />
+            <div className="graffiti-bg-spray" aria-hidden="true" />
+            <div className="graffiti-bg-texture" aria-hidden="true" />
             <div className="graffiti-bg-overlay" aria-hidden="true" />
             <div className="container" style={{ position: 'relative', zIndex: 10 }}>
                 <div className="section-header">
@@ -267,8 +269,39 @@ export default function GraffitiShowcase({ graffiti = [] }: GraffitiShowcaseProp
                     background-image: url('/images/gallery section.webp');
                     background-size: cover;
                     background-position: center;
-                    filter: blur(4px) saturate(1.2) brightness(0.9);
+                    filter: blur(4px) saturate(0.9) brightness(0.6);
                     opacity: 1;
+                    pointer-events: none;
+                    z-index: 1;
+                }
+
+                /* Spray Wall: diagonal spray streaks + ink blooms */
+                .graffiti-bg-spray {
+                    position: absolute;
+                    inset: 0;
+                    background:
+                        radial-gradient(ellipse 42vw 30vh at 8% 20%, rgba(139, 92, 246, 0.1) 0%, transparent 70%),
+                        radial-gradient(ellipse 36vw 26vh at 92% 85%, rgba(255, 77, 94, 0.07) 0%, transparent 70%),
+                        repeating-linear-gradient(
+                            115deg,
+                            transparent 0px,
+                            transparent 34px,
+                            rgba(242, 239, 231, 0.035) 34px,
+                            rgba(242, 239, 231, 0.035) 36px
+                        );
+                    pointer-events: none;
+                    z-index: 1;
+                }
+
+                /* Concrete texture pass (existing brand texture) */
+                .graffiti-bg-texture {
+                    position: absolute;
+                    inset: 0;
+                    background-image: url('/images/texture.webp');
+                    background-repeat: repeat;
+                    background-size: 300px 300px;
+                    mix-blend-mode: overlay;
+                    opacity: 0.14;
                     pointer-events: none;
                     z-index: 1;
                 }
@@ -278,10 +311,10 @@ export default function GraffitiShowcase({ graffiti = [] }: GraffitiShowcaseProp
                     inset: 0;
                     background:
                         linear-gradient(180deg,
-                            rgba(3,3,5,0.35) 0%,
-                            rgba(3,3,5,0.15) 30%,
-                            rgba(3,3,5,0.15) 70%,
-                            rgba(3,3,5,0.45) 100%
+                            rgba(10,10,11,0.5) 0%,
+                            rgba(10,10,11,0.28) 30%,
+                            rgba(10,10,11,0.28) 70%,
+                            rgba(10,10,11,0.62) 100%
                         );
                     z-index: 2;
                     pointer-events: none;

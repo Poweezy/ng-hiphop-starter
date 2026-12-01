@@ -70,6 +70,8 @@ export default function CompetitionBanner({ competition, winner }: Props) {
       className="section competition-section"
     >
       <div className="competition-bg-blur" aria-hidden="true" />
+      <div className="competition-bg-mark" aria-hidden="true">★</div>
+      <div className="competition-bg-stripes" aria-hidden="true" />
       <div className="competition-bg-overlay" aria-hidden="true" />
       <div className="container">
         <div className="competition-banner">
@@ -163,16 +165,58 @@ export default function CompetitionBanner({ competition, winner }: Props) {
           background-image: url('/images/competition-bg.jpg');
           background-size: cover;
           background-position: center;
-          filter: blur(4px) saturate(1.2) brightness(0.9);
+          filter: blur(4px) saturate(1.05) brightness(0.55);
           opacity: 1;
           pointer-events: none;
           z-index: 0;
         }
 
+        /* Scoreboard: outlined star watermark */
+        .competition-bg-mark {
+          position: absolute;
+          top: 50%;
+          right: -4vw;
+          transform: translateY(-50%) rotate(12deg);
+          font-size: clamp(18rem, 40vw, 34rem);
+          line-height: 1;
+          color: transparent;
+          -webkit-text-stroke: 2px rgba(201, 247, 58, 0.13);
+          pointer-events: none;
+          z-index: 0;
+          user-select: none;
+        }
+
+        /* Volt hazard stripes — top and bottom edges */
+        .competition-bg-stripes {
+          position: absolute;
+          inset: 0;
+          pointer-events: none;
+          z-index: 2;
+        }
+
+        .competition-bg-stripes::before,
+        .competition-bg-stripes::after {
+          content: '';
+          position: absolute;
+          left: 0;
+          right: 0;
+          height: 8px;
+          background: repeating-linear-gradient(
+            45deg,
+            var(--color-volt) 0px,
+            var(--color-volt) 14px,
+            #0A0A0B 14px,
+            #0A0A0B 28px
+          );
+        }
+
+        .competition-bg-stripes::before { top: 0; }
+        .competition-bg-stripes::after { bottom: 0; }
+
         .competition-bg-overlay {
           position: absolute;
           inset: 0;
-          background: linear-gradient(180deg, rgba(10,10,12,0.75) 0%, rgba(10,10,12,0.3) 50%, rgba(10,10,12,0.75) 100%);
+          background: linear-gradient(180deg, rgba(10,10,11,0.78) 0%, rgba(10,10,11,0.35) 50%, rgba(10,10,11,0.78) 100%);
           z-index: 1;
           pointer-events: none;
         }
@@ -183,35 +227,37 @@ export default function CompetitionBanner({ competition, winner }: Props) {
         }
 
         .competition-banner {
-          background: linear-gradient(145deg, rgba(255, 255, 255, 0.03) 0%, rgba(255, 255, 255, 0.01) 100%);
-          backdrop-filter: blur(24px);
-          border: 1px solid rgba(255, 255, 255, 0.1);
-          border-radius: 32px;
+          background: var(--surface-card);
+          border: 1px solid var(--color-border);
+          border-top: 2px solid var(--color-volt);
+          border-radius: var(--radius-lg);
           padding: 48px;
           max-width: 800px;
           margin: 0 auto;
           text-align: center;
-          box-shadow: 0 40px 100px rgba(0, 0, 0, 0.5), inset 0 0 0 1px rgba(139, 92, 246, 0.1);
-          transition: transform 0.5s cubic-bezier(0.4, 0, 0.2, 1), box-shadow 0.5s cubic-bezier(0.4, 0, 0.2, 1);
+          box-shadow: var(--shadow-deep);
+          transition: transform var(--transition-med), box-shadow var(--transition-med);
         }
 
         .competition-banner:hover {
-          transform: translateY(-6px);
-          box-shadow: 0 60px 120px rgba(0, 0, 0, 0.6), 0 0 50px rgba(139, 92, 246, 0.2);
+          transform: translateY(-4px);
+          box-shadow: var(--shadow-deep), 6px 6px 0 rgba(201, 247, 58, 0.35);
         }
 
         .competition-badge {
           display: inline-block;
           font-family: var(--font-condensed);
           font-weight: 700;
-          font-size: 0.75rem;
-          letter-spacing: 0.2em;
+          font-size: 0.78rem;
+          letter-spacing: 0.22em;
           text-transform: uppercase;
-          color: var(--color-green-light);
-          border: 1px solid var(--color-green);
-          padding: 4px 14px;
-          border-radius: 2px;
+          color: #0A0A0B;
+          background: var(--color-volt);
+          padding: 5px 14px;
+          border-radius: var(--radius-xs);
           margin-bottom: 16px;
+          box-shadow: var(--shadow-hard-sm);
+          transform: rotate(-1deg);
         }
 
         .competition-title {
@@ -219,8 +265,8 @@ export default function CompetitionBanner({ competition, winner }: Props) {
           font-size: clamp(2rem, 5vw, 3.5rem);
           font-weight: 900;
           text-transform: uppercase;
-          letter-spacing: -0.02em;
-          color: white;
+          letter-spacing: -0.01em;
+          color: var(--color-white);
           margin-bottom: 12px;
           line-height: 1.1;
         }

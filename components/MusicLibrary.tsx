@@ -75,8 +75,10 @@ export default function MusicLibrary({ songs }: MusicLibraryProps) {
 
     return (
         <section className="section library-section pt-32 pb-24">
-            {/* Background elements */}
+            {/* Background elements — Street Press: vinyl grooves */}
             <div className="bg-glow" aria-hidden="true" />
+            <div className="bg-rings" aria-hidden="true" />
+            <div className="bg-stripes" aria-hidden="true" />
             
             <div className="container relative z-10">
                 <div className="library-header text-center mb-16">
@@ -243,8 +245,9 @@ export default function MusicLibrary({ songs }: MusicLibraryProps) {
                 .library-section {
                     position: relative;
                     min-height: 100vh;
-                    background: #050508;
+                    background: var(--color-black);
                     overflow: hidden;
+                    border-bottom: 2px solid var(--color-volt-dark);
                 }
                 .pt-32 { padding-top: 120px; }
                 .pb-24 { padding-bottom: 96px; }
@@ -255,7 +258,44 @@ export default function MusicLibrary({ songs }: MusicLibraryProps) {
                     right: -10vw;
                     width: 70vw;
                     height: 70vw;
-                    background: radial-gradient(circle, rgba(139, 92, 246, 0.12) 0%, transparent 60%);
+                    background: radial-gradient(circle, rgba(201, 247, 58, 0.07) 0%, transparent 60%);
+                    pointer-events: none;
+                }
+
+                /* Vinyl grooves — concentric record rings anchored off-right */
+                .bg-rings {
+                    position: absolute;
+                    top: -30vw;
+                    right: -30vw;
+                    width: 90vw;
+                    height: 90vw;
+                    border-radius: 50%;
+                    background: repeating-radial-gradient(
+                        circle at center,
+                        rgba(242, 239, 231, 0.045) 0px,
+                        rgba(242, 239, 231, 0.045) 1px,
+                        transparent 1px,
+                        transparent 26px
+                    );
+                    -webkit-mask-image: radial-gradient(circle, #000 0%, transparent 70%);
+                    mask-image: radial-gradient(circle, #000 0%, transparent 70%);
+                    pointer-events: none;
+                }
+
+                /* Fine diagonal print lines along the bottom edge */
+                .bg-stripes {
+                    position: absolute;
+                    bottom: 0;
+                    left: 0;
+                    right: 0;
+                    height: 120px;
+                    background: repeating-linear-gradient(
+                        115deg,
+                        transparent 0px,
+                        transparent 18px,
+                        rgba(201, 247, 58, 0.05) 18px,
+                        rgba(201, 247, 58, 0.05) 19px
+                    );
                     pointer-events: none;
                 }
 
@@ -263,19 +303,23 @@ export default function MusicLibrary({ songs }: MusicLibraryProps) {
                 .badge-center { display: inline-block; margin: 0 auto 1.5rem auto; }
                 
                 .library-title {
-                    font-family: var(--font-condensed);
-                    font-size: clamp(3rem, 8vw, 4.5rem);
-                    font-weight: 700;
+                    font-family: var(--font-display);
+                    font-size: clamp(3.2rem, 8vw, 5.5rem);
+                    font-weight: 900;
                     text-transform: uppercase;
-                    letter-spacing: -0.02em;
-                    color: white;
+                    letter-spacing: -0.01em;
+                    color: var(--color-white);
                     margin-bottom: 1rem;
-                    line-height: 1;
+                    line-height: 0.95;
+                    background-image: linear-gradient(var(--color-volt), var(--color-volt));
+                    background-size: 100% 0.14em;
+                    background-position: 0 96%;
+                    background-repeat: no-repeat;
                 }
 
                 .library-subtitle {
                     font-size: 1.1rem;
-                    color: rgba(255, 255, 255, 0.6);
+                    color: var(--color-text-secondary);
                     max-width: 600px;
                     margin: 0 auto;
                 }
@@ -309,15 +353,16 @@ export default function MusicLibrary({ songs }: MusicLibraryProps) {
                 }
 
                 .library-control-btn--accent {
-                    background: rgba(139, 92, 246, 0.15);
-                    border-color: rgba(139, 92, 246, 0.4);
-                    color: var(--color-purple-light);
+                    background: var(--color-volt);
+                    border-color: var(--color-volt);
+                    color: #0A0A0B;
+                    box-shadow: var(--shadow-hard-sm);
                 }
 
                 .library-control-btn--accent:hover {
-                    background: rgba(139, 92, 246, 0.25);
-                    border-color: var(--color-purple);
-                    color: white;
+                    background: var(--color-volt-deep);
+                    border-color: var(--color-volt-deep);
+                    color: #0A0A0B;
                 }
 
                 .library-search {

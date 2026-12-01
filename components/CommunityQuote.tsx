@@ -113,6 +113,8 @@ export default function CommunityQuote({ featuredQuote }: CommunityQuoteProps) {
     return (
         <section id="community-quotes" className="section quotes-section" ref={containerRef}>
             <div className="quotes-bg-blur" aria-hidden="true" />
+            <div className="quotes-bg-halftone" aria-hidden="true" />
+            <div className="quotes-bg-mark" aria-hidden="true">“</div>
             <div className="quotes-bg-overlay" aria-hidden="true" />
             <div className="container" style={{ position: 'relative', zIndex: 10 }}>
                 <div className="quotes-layout">
@@ -252,10 +254,38 @@ export default function CommunityQuote({ featuredQuote }: CommunityQuoteProps) {
                     background-image: url('/images/community voice section.webp');
                     background-size: cover;
                     background-position: center;
-                    filter: blur(4px) saturate(1.2) brightness(0.9);
+                    filter: blur(4px) saturate(0.85) brightness(0.55);
                     opacity: 1;
                     pointer-events: none;
                     z-index: 1;
+                }
+
+                /* Halftone Voices: dense volt dot field fading in from the left */
+                .quotes-bg-halftone {
+                    position: absolute;
+                    inset: 0;
+                    background-image: radial-gradient(rgba(201, 247, 58, 0.16) 1.5px, transparent 2px);
+                    background-size: 18px 18px;
+                    -webkit-mask-image: linear-gradient(100deg, #000 0%, transparent 55%);
+                    mask-image: linear-gradient(100deg, #000 0%, transparent 55%);
+                    opacity: 0.5;
+                    pointer-events: none;
+                    z-index: 1;
+                }
+
+                /* Giant display-font quote glyph watermark */
+                .quotes-bg-mark {
+                    position: absolute;
+                    top: -140px;
+                    left: -30px;
+                    font-family: var(--font-display);
+                    font-size: clamp(16rem, 32vw, 30rem);
+                    line-height: 1;
+                    color: transparent;
+                    -webkit-text-stroke: 2px rgba(201, 247, 58, 0.14);
+                    pointer-events: none;
+                    z-index: 1;
+                    user-select: none;
                 }
 
                 .quotes-bg-overlay {
@@ -263,10 +293,10 @@ export default function CommunityQuote({ featuredQuote }: CommunityQuoteProps) {
                     inset: 0;
                     background:
                         linear-gradient(180deg,
-                            rgba(3,3,5,0.35) 0%,
-                            rgba(3,3,5,0.15) 30%,
-                            rgba(3,3,5,0.15) 70%,
-                            rgba(3,3,5,0.45) 100%
+                            rgba(10,10,11,0.5) 0%,
+                            rgba(10,10,11,0.3) 30%,
+                            rgba(10,10,11,0.3) 70%,
+                            rgba(10,10,11,0.62) 100%
                         );
                     z-index: 2;
                     pointer-events: none;
@@ -287,8 +317,7 @@ export default function CommunityQuote({ featuredQuote }: CommunityQuoteProps) {
                 }
 
                 .section-title span {
-                    color: var(--color-purple);
-                    text-shadow: 0 0 30px rgba(139,92,246,0.3);
+                    color: var(--color-volt);
                 }
 
                 /* Vinyl Card Styles */
