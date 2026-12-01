@@ -5,7 +5,6 @@ import LatestRelease from '@/components/LatestRelease';
 import CommunityQuote from '@/components/CommunityQuote';
 import GraffitiShowcase from '@/components/GraffitiShowcase';
 import CompetitionBanner from '@/components/CompetitionBanner';
-import { DEFAULT_SLOGAN } from '@/lib/slogan';
 
 // Revalidate every 60 seconds
 export const revalidate = 60;
@@ -42,7 +41,6 @@ export const metadata: Metadata = {
 };
 
 export default async function Home() {
-  let sloganEntry: { text: string } | null = null;
   let activeSong: { id: string; title: string; description: string | null; file_url: string; cover_url: string; distribution_links: string | null; publisher_link: string | null } | null = null;
   let graffitiItems: { id: string; image_url: string; artist_name: string }[] = [];
   let activeCompetition: { id: string; title: string; type: string; endDate: string; is_active: boolean } | null = null;
@@ -61,8 +59,7 @@ export default async function Home() {
       };
     }
 
-    [sloganEntry, activeSong, graffitiItems] = await Promise.all([
-      prisma.slogan.findUnique({ where: { id: 1 } }),
+    [activeSong, graffitiItems] = await Promise.all([
       prisma.song.findFirst({ where: { is_active: true }, orderBy: { updatedAt: 'desc' } }),
       prisma.graffitiSubmission.findMany({
         where: {
@@ -97,11 +94,9 @@ export default async function Home() {
     }
   }
 
-  const slogan = sloganEntry?.text ?? DEFAULT_SLOGAN;
-
   return (
     <>
-      <Hero slogan={slogan} />
+      <Hero />
       <LatestRelease song={activeSong} />
       <CommunityQuote />
       <GraffitiShowcase graffiti={graffitiItems} />
