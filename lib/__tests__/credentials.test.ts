@@ -137,15 +137,66 @@ describe('verifyAdminCredentials', () => {
     expect(deps.findUser).toHaveBeenCalledWith('admin@ng.com');
   });
 
-  it('rate-limit key includes ip and email', async () => {
+  it('applies a broad per-IP limit and a lenient per-account limit', async () => {
     const { deps, findUser, checkLimit } = makeDeps();
     await verifyAdminCredentials(
       { email: 'admin@ng.com', password: 'x' },
       req,
       deps,
     );
-    expect(deps.checkLimit).toHaveBeenCalledWith(
-      expect.objectContaining({ key: 'login:127.0.0.1:admin@ng.com', max: 5, periodSeconds: 900 }),
+    expect(checkLimit).toHaveBeenNthCalledWith(1, {
+      key: 'login-ip:127.0.0.1',
+      max: 10,
+      periodSeconds: 900,
+    });
+    expect(checkLimit).toHaveBeenNthCalledWith(2, {
+      key: 'login-acct:admin@ng.com',
+      max: 30,
+      periodSeconds: 900,
+    });
+  });
+
+  it('denies when the per-IP limit trips and does not consult the account limiter', async () => {
+    const { deps, findUser, checkLimit } = makeDeps();
+    checkLimit.mockResolvedValueOnce({ allowed: false }).mockResolvedValueOnce({ allowed: true });
+    const user = await verifyAdminCredentials(
+      { email: 'admin@ng.com', password: 'correct-password' },
+      req,
+      deps,
     );
+    expect(user).toBeNull();
+    expect(checkLimit).toHaveBeenCalledTimes(1);
+    expect(findUser).not.toHaveBeenCalled();
+  });
+
+  it('denies with an alert signal when the per-account limit trips', async () => {
+    const { deps, findUser, checkLimit } = makeDeps();
+    const logSpy = vi.spyOn(console, 'error').mockImplementation(() => {});
+    checkLimit.mockResolvedValueOnce({ allowed: true }).mockResolvedValueOnce({ allowed: false });
+
+    const user = await verifyAdminCredentials(
+      { email: 'admin@ng.com', password: 'correct-password' },
+      req,
+      deps,
+    );
+
+    expect(user).toBeNull();
+    expect(findUser).not.toHaveBeenCalled();
+    const logText = logSpy.mock.calls.map((args) => JSON.stringify(args)).join(' ');
+    expect(logText).toContain('per-account rate limit exceeded');
+    expect(logText).not.toContain('admin@ng.com');
+    logSpy.mockRestore();
+  });
+
+  it('still denies all attempts when rate limiting fails closed', async () => {
+    const { deps, checkLimit } = makeDeps();
+    checkLimit.mockResolvedValue({ allowed: false });
+    const user = await verifyAdminCredentials(
+      { email: 'admin@ng.com', password: 'correct-password' },
+      req,
+      deps,
+    );
+    expect(user).toBeNull();
+    expect(checkLimit).toHaveBeenCalledTimes(1);
   });
 });

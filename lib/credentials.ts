@@ -10,6 +10,13 @@ function redactValue(value: string): string {
   return `sha256:${hash}`;
 }
 
+// Login throttling thresholds (see docs/security/M3_LOGIN_THROTTLING_THREAT_MODEL.md).
+// Two-tier design replaces the old combined `login:${ip}:${email}` key, which
+// gave every fresh IP a new bucket against the same admin account and left
+// distributed guessing unbounded.
+const LOGIN_IP_LIMIT = { max: 10, periodSeconds: 900 } as const;
+const LOGIN_ACCOUNT_LIMIT = { max: 30, periodSeconds: 900 } as const;
+
 // Credential verification logic, extracted from the NextAuth provider so it
 // can be unit-tested without booting the NextAuth runtime. Dependencies are
 // injectable; when omitted, the real Prisma/rate-limit implementations are used.
@@ -42,20 +49,43 @@ export async function verifyAdminCredentials(
 
   const ip = deps.clientIp || getClientIp(req);
 
-  const { allowed } = await deps.checkLimit({
-    key: `login:${ip}:${email}`,
-    max: 5,
-    periodSeconds: 900,
+  // Tier 1 — broad per-IP cap: stops single-source brute force and credential
+  // stuffing. Checked first so IP-blocked attackers cannot consume
+  // account-level slots.
+  const ipLimit = await deps.checkLimit({
+    key: `login-ip:${ip}`,
+    max: LOGIN_IP_LIMIT.max,
+    periodSeconds: LOGIN_IP_LIMIT.periodSeconds,
   });
-  if (!allowed) {
+  if (!ipLimit.allowed) {
     // Production function logs should show this line directly before the
     // generic CredentialsSignin error — the most common cause of a bare
     // CredentialsSignin is fail-closed rate limiting when Upstash env vars
     // are missing on the deployment host.
-    console.error('[auth] login denied: rate limit exceeded', {
+    console.error('[auth] login denied: per-IP rate limit exceeded', {
       emailHash: redactValue(email),
       ipHash: redactValue(ip),
     });
+    return null;
+  }
+
+  // Tier 2 — lenient per-account cap: bounds distributed (rotating-IP) guessing
+  // against one account. High enough that a legitimate admin is not locked out
+  // by ordinary mistakes; tripping it is logged as a distinct alert signal for
+  // lockout/brute-force monitoring.
+  const accountLimit = await deps.checkLimit({
+    key: `login-acct:${email}`,
+    max: LOGIN_ACCOUNT_LIMIT.max,
+    periodSeconds: LOGIN_ACCOUNT_LIMIT.periodSeconds,
+  });
+  if (!accountLimit.allowed) {
+    console.error(
+      '[auth] login denied: per-account rate limit exceeded (possible distributed brute-force or lockout attempt)',
+      {
+        emailHash: redactValue(email),
+        ipHash: redactValue(ip),
+      },
+    );
     return null;
   }
 
