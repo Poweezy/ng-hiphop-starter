@@ -67,41 +67,44 @@ export async function POST(req: NextRequest) {
       }
     }
 
-    const submission = await prisma.lyricSubmission.create({
-      data: {
-        competitionId,
-        artistAlias,
-        lyrics,
-        songTitle,
-        audioUrl,
-        socialLinks,
-        copyrightAccepted,
-        userId,
-        ipAddress: ip,
-        userAgent: req.headers.get('user-agent') ?? undefined,
-      },
-    });
-
-    await prisma.competitionParticipant.upsert({
-      where: { competitionId_userId: { competitionId, userId: userId ?? '__none__' } },
-      update: {
-        submissionCount: { increment: 1 },
-      },
-      create: {
-        competitionId,
-        userId: userId ?? '__none__',
-        submissionCount: 1,
-      },
-    });
-
-    await prisma.competitionAnalytics.upsert({
-      where: { competitionId },
-      update: { totalSubmissions: { increment: 1 } },
-      create: {
-        competitionId,
-        totalSubmissions: 1,
-      },
-    });
+    // Atomic multi-write (audit M-5 / R-13): submission, participant counter
+    // and analytics counter must commit together — a partial failure between
+    // the three writes previously left inconsistent counts.
+    const [submission] = await prisma.$transaction([
+      prisma.lyricSubmission.create({
+        data: {
+          competitionId,
+          artistAlias,
+          lyrics,
+          songTitle,
+          audioUrl,
+          socialLinks,
+          copyrightAccepted,
+          userId,
+          ipAddress: ip,
+          userAgent: req.headers.get('user-agent') ?? undefined,
+        },
+      }),
+      prisma.competitionParticipant.upsert({
+        where: { competitionId_userId: { competitionId, userId: userId ?? '__none__' } },
+        update: {
+          submissionCount: { increment: 1 },
+        },
+        create: {
+          competitionId,
+          userId: userId ?? '__none__',
+          submissionCount: 1,
+        },
+      }),
+      prisma.competitionAnalytics.upsert({
+        where: { competitionId },
+        update: { totalSubmissions: { increment: 1 } },
+        create: {
+          competitionId,
+          totalSubmissions: 1,
+        },
+      }),
+    ]);
 
     recordRequest('POST', '/api/submissions', 201, performance.now() - start, requestId);
     return successResponse(submission, 201);

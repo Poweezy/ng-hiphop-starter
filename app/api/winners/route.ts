@@ -125,38 +125,41 @@ export async function POST(req: NextRequest) {
       return errorResponse('Prize does not belong to this competition', 400, 'INVALID_PRIZE');
     }
 
-    const winner = await prisma.winner.create({
-      data: {
-        competitionId,
-        submissionId,
-        position,
-        prizeId,
-        prizeName: prize?.name,
-        cashAmount: prize?.cashAmount,
-        selectedBy: session.user.id,
-      },
-      include: {
-        competition: { select: { id: true, title: true } },
-        prize: true,
-        submission: {
-          select: { id: true, artistAlias: true, songTitle: true },
+    // Atomic multi-write (audit M-5 / R-13): winner record, submission status
+    // and analytics counter must commit together — a partial failure between
+    // the three writes previously left inconsistent state.
+    const [winner] = await prisma.$transaction([
+      prisma.winner.create({
+        data: {
+          competitionId,
+          submissionId,
+          position,
+          prizeId,
+          prizeName: prize?.name,
+          cashAmount: prize?.cashAmount,
+          selectedBy: session.user.id,
         },
-      },
-    });
-
-    await prisma.lyricSubmission.update({
-      where: { id: submissionId },
-      data: { status: 'winner' },
-    });
-
-    await prisma.competitionAnalytics.upsert({
-      where: { competitionId },
-      update: { winners: { increment: 1 } },
-      create: {
-        competitionId,
-        winners: 1,
-      },
-    });
+        include: {
+          competition: { select: { id: true, title: true } },
+          prize: true,
+          submission: {
+            select: { id: true, artistAlias: true, songTitle: true },
+          },
+        },
+      }),
+      prisma.lyricSubmission.update({
+        where: { id: submissionId },
+        data: { status: 'winner' },
+      }),
+      prisma.competitionAnalytics.upsert({
+        where: { competitionId },
+        update: { winners: { increment: 1 } },
+        create: {
+          competitionId,
+          winners: 1,
+        },
+      }),
+    ]);
 
     const serialized = {
       ...winner,
