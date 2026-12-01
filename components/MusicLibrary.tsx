@@ -81,33 +81,7 @@ export default function MusicLibrary({ songs }: MusicLibraryProps) {
             <div className="bg-stripes" aria-hidden="true" />
             
             <div className="container relative z-10">
-                <div className="library-header text-center mb-16">
-                    <motion.div 
-                        initial={{ opacity: 0, y: -20 }}
-                        animate={{ opacity: 1, y: 0 }}
-                        className="section-badge badge-center"
-                    >
-                        The Vault
-                    </motion.div>
-                    <motion.h1 
-                        initial={{ opacity: 0, y: 20 }}
-                        animate={{ opacity: 1, y: 0 }}
-                        transition={{ delay: 0.1 }}
-                        className="library-title"
-                    >
-                        Music Library
-                    </motion.h1>
-                    <motion.p 
-                        initial={{ opacity: 0 }}
-                        animate={{ opacity: 1 }}
-                        transition={{ delay: 0.2 }}
-                        className="library-subtitle"
-                    >
-                        Stream all our releases, from the classics to the latest drops.
-                    </motion.p>
-                </div>
-
-                <div className="library-controls">
+                <div id="library-grid" className="library-controls">
                     <button onClick={handlePlayAll} className="library-control-btn" aria-label="Play all songs">
                         <PlayIcon size={14} /> Play All
                     </button>
@@ -249,7 +223,7 @@ export default function MusicLibrary({ songs }: MusicLibraryProps) {
                     overflow: hidden;
                     border-bottom: 2px solid var(--color-volt-dark);
                 }
-                .pt-32 { padding-top: 120px; }
+                .pt-32 { padding-top: 72px; }
                 .pb-24 { padding-bottom: 96px; }
 
                 .bg-glow {
@@ -329,6 +303,7 @@ export default function MusicLibrary({ songs }: MusicLibraryProps) {
                     justify-content: center;
                     gap: 12px;
                     margin-bottom: 32px;
+                    scroll-margin-top: 96px;
                 }
 
                 .library-control-btn {

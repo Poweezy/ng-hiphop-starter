@@ -3,6 +3,7 @@
 import { useState, useRef, useEffect } from 'react';
 import { motion, AnimatePresence, useInView, useMotionValue, useTransform } from 'framer-motion';
 import { MicIcon } from './icons';
+import SectionHero from './SectionHero';
 
 interface Quote {
     id: string;
@@ -112,6 +113,16 @@ export default function CommunityQuote({ featuredQuote }: CommunityQuoteProps) {
 
     return (
         <section id="community-quotes" className="section quotes-section" ref={containerRef}>
+            <SectionHero
+                image="/images/section-heroes/voices.webp"
+                eyebrow="Community"
+                title="Voices From the Crowd"
+                subtitle="Real fans. Real voices."
+                imagePosition="68% center"
+            >
+                <a href="#community-quote-card" className="btn btn-primary">Read the Quotes</a>
+                <a href="#community-quote-form" className="hero-btn-ghost">Share Your Voice</a>
+            </SectionHero>
             <div className="quotes-bg-blur" aria-hidden="true" />
             <div className="quotes-bg-halftone" aria-hidden="true" />
             <div className="quotes-bg-mark" aria-hidden="true">“</div>
@@ -125,11 +136,8 @@ export default function CommunityQuote({ featuredQuote }: CommunityQuoteProps) {
                         transition={{ duration: 0.8, ease: "easeOut" }}
                         className="featured-section"
                     >
-                        <div className="section-badge">Community Voice</div>
-                        <h2 className="section-title">The Culture <br /><span>Speaks</span></h2>
-                        <p className="section-subtitle">Real talk from the Nerd Gauge community.</p>
-
                         <motion.div 
+                            id="community-quote-card"
                             className="vinyl-quote-card"
                             style={{ rotateX, rotateY, transformStyle: "preserve-3d", perspective: 1000 }}
                             onMouseMove={handleMouseMove}
@@ -168,7 +176,7 @@ export default function CommunityQuote({ featuredQuote }: CommunityQuoteProps) {
                         transition={{ duration: 0.8, ease: "easeOut", delay: 0.2 }}
                         className="form-section"
                     >
-                        <div className="glass-form-card">
+                        <div id="community-quote-form" className="glass-form-card">
                             <div className="form-header">
                                 <h3 className="form-title">Drop Your Truth</h3>
                                 <p className="form-desc">Submit your favorite lyrics or original thoughts.</p>
@@ -244,7 +252,7 @@ export default function CommunityQuote({ featuredQuote }: CommunityQuoteProps) {
             <style jsx>{`
                 .quotes-section {
                     position: relative;
-                    padding: 120px 0;
+                    padding: 88px 0;
                     overflow: hidden;
                 }
 
@@ -307,6 +315,11 @@ export default function CommunityQuote({ featuredQuote }: CommunityQuoteProps) {
                     grid-template-columns: 1.2fr 0.8fr;
                     gap: 80px;
                     align-items: center;
+                }
+
+                #community-quote-card,
+                #community-quote-form {
+                    scroll-margin-top: 96px;
                 }
 
                 @media (max-width: 1024px) {

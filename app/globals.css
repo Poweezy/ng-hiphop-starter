@@ -211,6 +211,129 @@ select:focus-visible {
 /* ===================================
    TYPOGRAPHY UTILITIES
    =================================== *//* ===================================
+   SECTION HERO (art-directed section banner)
+   =================================== */
+.section-hero {
+  position: relative;
+  z-index: 3; /* above section-level decorative bg layers (blur/overlay) */
+  display: flex;
+  align-items: flex-end;
+  min-height: clamp(320px, 46vh, 520px);
+  padding: clamp(64px, 10vh, 110px) 0;
+  overflow: hidden;
+  isolation: isolate;
+  border-bottom: 2px solid var(--color-volt-dark);
+}
+
+.section-hero--page {
+  min-height: clamp(360px, 56vh, 640px);
+}
+
+.section-hero-bg {
+  position: absolute;
+  inset: 0;
+  z-index: -1;
+  pointer-events: none;
+}
+
+.section-hero-img {
+  animation: sectionHeroDrift 24s ease-in-out infinite alternate;
+}
+
+@keyframes sectionHeroDrift {
+  from { transform: scale(1) translateX(0); }
+  to   { transform: scale(1.06) translateX(-1.5%); }
+}
+
+.section-hero-scrim {
+  position: absolute;
+  inset: 0;
+  background:
+    linear-gradient(90deg, rgba(10, 10, 11, 0.88) 0%, rgba(10, 10, 11, 0.62) 42%, rgba(10, 10, 11, 0.28) 70%, rgba(10, 10, 11, 0.45) 100%),
+    linear-gradient(180deg, rgba(10, 10, 11, 0.35) 0%, rgba(10, 10, 11, 0.05) 45%, rgba(10, 10, 11, 0.6) 100%);
+}
+
+.section-hero-content {
+  position: relative;
+  z-index: 1;
+  max-width: var(--container-max);
+  margin: 0 auto;
+  padding: 0 clamp(16px, 4vw, 48px);
+  width: 100%;
+  max-width: calc(var(--container-max) + clamp(32px, 8vw, 96px));
+}
+
+.section-hero-eyebrow {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  font-family: var(--font-condensed);
+  font-size: clamp(0.8rem, 1.6vw, 1rem);
+  font-weight: 700;
+  letter-spacing: 0.32em;
+  text-transform: uppercase;
+  margin-bottom: 14px;
+}
+
+.section-hero-eyebrow-mark {
+  width: 34px;
+  height: 3px;
+  transform: skewX(-20deg);
+  flex: none;
+}
+
+.section-hero-title {
+  font-family: var(--font-display);
+  font-size: clamp(3rem, 9vw, 6.5rem);
+  font-weight: 900;
+  text-transform: uppercase;
+  line-height: 0.95;
+  letter-spacing: -0.01em;
+  color: var(--color-white);
+  margin-bottom: 12px;
+  max-width: 12ch;
+  text-shadow: 3px 3px 0 rgba(10, 10, 11, 0.85);
+}
+
+.section-hero-subtitle {
+  font-size: clamp(1rem, 2vw, 1.2rem);
+  color: rgba(242, 239, 231, 0.82);
+  max-width: 46ch;
+  line-height: 1.6;
+  margin-bottom: 0;
+}
+
+.section-hero-actions {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 16px;
+  margin-top: 28px;
+}
+
+@media (max-width: 640px) {
+  .section-hero-scrim {
+    background:
+      linear-gradient(180deg, rgba(10, 10, 11, 0.62) 0%, rgba(10, 10, 11, 0.45) 40%, rgba(10, 10, 11, 0.88) 100%);
+  }
+
+  .section-hero-actions {
+    flex-direction: column;
+    align-items: stretch;
+  }
+
+  .section-hero-actions > * {
+    justify-content: center;
+    text-align: center;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .section-hero-img {
+    animation: none;
+  }
+}
+
+/* ===================================
    TYPOGRAPHY UTILITIES
    =================================== */.font-display {
   font-family: var(--font-display);

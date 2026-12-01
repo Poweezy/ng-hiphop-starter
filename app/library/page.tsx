@@ -2,6 +2,7 @@ import { prisma } from '@/app/db';
 import type { Song } from '@prisma/client';
 import type { Metadata } from 'next';
 import MusicLibrary from '@/components/MusicLibrary';
+import SectionHero from '@/components/SectionHero';
 
 // Revalidate every 60 seconds
 export const revalidate = 60;
@@ -63,6 +64,17 @@ export default async function LibraryPage() {
                 type="application/ld+json"
                 dangerouslySetInnerHTML={{ __html: JSON.stringify(jsonLd) }}
             />
+            <SectionHero
+                image="/images/section-heroes/vault.jpg"
+                eyebrow="Nerd Gauge Library"
+                title="The Vault"
+                subtitle="Stream. Discover. Vibe."
+                asPageHeading
+                priority
+                imagePosition="72% center"
+            >
+                <a href="#library-grid" className="btn btn-primary">Browse the Library</a>
+            </SectionHero>
             <MusicLibrary songs={songs} />
         </>
     );
