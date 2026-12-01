@@ -133,7 +133,7 @@ export default function Navigation() {
         {/* Brand logo */}
         <Link href="/" className="nav-logo-link" aria-label="Nerd Gauge — go to homepage">
           <Image
-            src="/images/logo.jpg"
+            src="/images/logo.png"
             alt="Nerd Gauge"
             width={80}
             height={80}
