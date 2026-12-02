@@ -186,6 +186,66 @@ describe('POST /api/submissions', () => {
     expect((await response.json()).error.code).toBe('DEADLINE_PASSED');
   });
 
+  it('enforces the configured minimum lyrics length for anonymous entrants', async () => {
+    mocks.prisma.competitionRule.findUnique.mockResolvedValue({
+      minLength: 100,
+      maxLength: null,
+      maxSubmissionsPerUser: 1,
+    });
+
+    const response = await POST(makeRequest(VALID_BODY));
+
+    expect(response.status).toBe(400);
+    expect((await response.json()).error.code).toBe('LYRICS_TOO_SHORT');
+    expect(mocks.prisma.$transaction).not.toHaveBeenCalled();
+  });
+
+  it('enforces the configured maximum lyrics length', async () => {
+    mocks.prisma.competitionRule.findUnique.mockResolvedValue({
+      minLength: null,
+      maxLength: 20,
+      maxSubmissionsPerUser: 1,
+    });
+
+    const response = await POST(makeRequest(VALID_BODY));
+
+    expect(response.status).toBe(400);
+    expect((await response.json()).error.code).toBe('LYRICS_TOO_LONG');
+    expect(mocks.prisma.$transaction).not.toHaveBeenCalled();
+  });
+
+  it('rejects submissions before the competition opens', async () => {
+    mocks.prisma.lyricCompetition.findUnique.mockResolvedValue({
+      id: COMPETITION_ID,
+      status: 'published',
+      startDate: futureIso(),
+      endDate: null,
+      submissionDeadline: futureIso(),
+    });
+
+    const response = await POST(makeRequest(VALID_BODY));
+
+    expect(response.status).toBe(400);
+    expect((await response.json()).error.code).toBe('COMPETITION_NOT_OPEN');
+    expect(mocks.prisma.$transaction).not.toHaveBeenCalled();
+  });
+
+  it('falls back to endDate when no submission deadline is configured', async () => {
+    mocks.prisma.lyricCompetition.findUnique.mockResolvedValue({
+      id: COMPETITION_ID,
+      status: 'published',
+      startDate: null,
+      endDate: pastIso(),
+      submissionDeadline: null,
+    });
+
+    const response = await POST(makeRequest(VALID_BODY));
+
+    expect(response.status).toBe(400);
+    expect((await response.json()).error.code).toBe('DEADLINE_PASSED');
+    expect(mocks.prisma.$transaction).not.toHaveBeenCalled();
+  });
+
   it('maps transaction failures to a 500 without leaking internals', async () => {
     mocks.prisma.$transaction.mockRejectedValue(new Error('db connection lost'));
 

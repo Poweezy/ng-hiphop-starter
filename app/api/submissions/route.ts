@@ -30,7 +30,13 @@ export async function POST(req: NextRequest) {
 
     const competition = await prisma.lyricCompetition.findUnique({
       where: { id: competitionId },
-      select: { id: true, status: true, submissionDeadline: true },
+      select: {
+        id: true,
+        status: true,
+        startDate: true,
+        endDate: true,
+        submissionDeadline: true,
+      },
     });
 
     if (!competition) {
@@ -43,7 +49,16 @@ export async function POST(req: NextRequest) {
       return errorResponse('Competition is not open for submissions', 400, 'COMPETITION_CLOSED');
     }
 
-    if (new Date(competition.submissionDeadline) < new Date()) {
+    // Active-window enforcement (audit M-7): a published competition only
+    // accepts submissions between its configured start and close dates. The
+    // close date falls back to endDate when no submissionDeadline is set.
+    const now = new Date();
+    if (competition.startDate && new Date(competition.startDate) > now) {
+      recordRequest('POST', '/api/submissions', 400, performance.now() - start, requestId);
+      return errorResponse('Competition is not open for submissions yet', 400, 'COMPETITION_NOT_OPEN');
+    }
+    const closeAt = competition.submissionDeadline ?? competition.endDate;
+    if (closeAt && new Date(closeAt) < now) {
       recordRequest('POST', '/api/submissions', 400, performance.now() - start, requestId);
       return errorResponse('Submission deadline has passed', 400, 'DEADLINE_PASSED');
     }
@@ -51,17 +66,38 @@ export async function POST(req: NextRequest) {
     const session = await auth();
     const userId = session?.user?.id ?? null;
 
-    if (userId) {
-      const rules = await prisma.competitionRule.findUnique({
-        where: { competitionId },
-        select: { maxSubmissionsPerUser: true },
-      });
+    // Rules apply to every entrant (audit M-7): configured length limits are
+    // enforced for anonymous submissions too; the per-user cap requires a
+    // signed-in user.
+    const rules = await prisma.competitionRule.findUnique({
+      where: { competitionId },
+      select: { minLength: true, maxLength: true, maxSubmissionsPerUser: true },
+    });
 
+    if (rules?.minLength && lyrics.trim().length < rules.minLength) {
+      recordRequest('POST', '/api/submissions', 400, performance.now() - start, requestId);
+      return errorResponse(
+        `Lyrics must be at least ${rules.minLength} characters for this competition`,
+        400,
+        'LYRICS_TOO_SHORT',
+      );
+    }
+
+    if (rules?.maxLength && lyrics.trim().length > rules.maxLength) {
+      recordRequest('POST', '/api/submissions', 400, performance.now() - start, requestId);
+      return errorResponse(
+        `Lyrics must be at most ${rules.maxLength} characters for this competition`,
+        400,
+        'LYRICS_TOO_LONG',
+      );
+    }
+
+    if (userId && rules) {
       const existingCount = await prisma.lyricSubmission.count({
         where: { competitionId, userId, deletedAt: null },
       });
 
-      if (rules && existingCount >= rules.maxSubmissionsPerUser) {
+      if (existingCount >= rules.maxSubmissionsPerUser) {
         recordRequest('POST', '/api/submissions', 400, performance.now() - start, requestId);
         return errorResponse('You have exceeded the maximum number of submissions for this competition', 400, 'LIMIT_EXCEEDED');
       }
