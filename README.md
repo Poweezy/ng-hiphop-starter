@@ -24,7 +24,7 @@ Music platform for Nerd Gauge, a hip-hop artist from Eswatini. Built with Next.j
 
 ## Requirements
 
-- Node.js 18+
+- Node.js 20.9+ (Next.js 16 requirement; CI runs on Node 22 LTS)
 - npm
 - PostgreSQL (local or managed; the app does not support SQLite)
 
