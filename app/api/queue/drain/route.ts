@@ -2,7 +2,7 @@ import { NextRequest } from 'next/server';
 import { requireAdmin } from '@/app/api/_lib/admin';
 import { getRequestId, errorResponse, successResponse } from '@/lib/api';
 import { recordRequest } from '@/lib/observability';
-import { processQueue, recoverStaleJobs } from '@/lib/queue';
+import { getQueueStats, processQueue, recoverStaleJobs } from '@/lib/queue';
 import { extractBearerToken, isBearerSecretValid } from '@/lib/schedulerAuth';
 
 /**
@@ -52,10 +52,15 @@ async function drain(req: NextRequest, method: 'GET' | 'POST'): Promise<Response
     const recovered = await recoverStaleJobs();
     await processQueue();
 
+    // Durable post-drain snapshot so schedulers/monitors can see queue depth,
+    // oldest-job age and dead-letter count without an extra endpoint.
+    const stats = await getQueueStats();
+
     recordRequest(method, '/api/queue/drain', 200, performance.now() - start, requestId);
     return successResponse({
       message: 'Queue drained',
       recovered,
+      stats,
     });
   } catch (error) {
     console.error('Queue drain error:', error);

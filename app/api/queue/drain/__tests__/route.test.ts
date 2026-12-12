@@ -5,6 +5,7 @@ const mocks = vi.hoisted(() => ({
   requireAdmin: vi.fn(),
   processQueue: vi.fn(),
   recoverStaleJobs: vi.fn(),
+  getQueueStats: vi.fn(),
   recordRequest: vi.fn(),
 }));
 
@@ -14,6 +15,7 @@ vi.mock('@/app/api/_lib/admin', () => ({
 vi.mock('@/lib/queue', () => ({
   processQueue: mocks.processQueue,
   recoverStaleJobs: mocks.recoverStaleJobs,
+  getQueueStats: mocks.getQueueStats,
 }));
 vi.mock('@/lib/observability', () => ({
   recordRequest: mocks.recordRequest,
@@ -34,6 +36,13 @@ describe('/api/queue/drain authorization', () => {
     mocks.requireAdmin.mockResolvedValue({ session: null });
     mocks.processQueue.mockResolvedValue(undefined);
     mocks.recoverStaleJobs.mockResolvedValue(0);
+    mocks.getQueueStats.mockResolvedValue({
+      pending: 0,
+      processing: 0,
+      deadLetter: 0,
+      completed: 0,
+      oldestPendingAgeSeconds: 0,
+    });
   });
 
   afterEach(() => {
@@ -97,5 +106,29 @@ describe('/api/queue/drain authorization', () => {
 
     expect(res.status).toBe(500);
     expect((await res.json()).error.code).toBe('DRAIN_ERROR');
+  });
+
+  it('reports durable queue stats after a successful drain', async () => {
+    mocks.requireAdmin.mockResolvedValue({ session: { user: { role: 'ADMIN' } } });
+    mocks.getQueueStats.mockResolvedValue({
+      pending: 2,
+      processing: 1,
+      deadLetter: 3,
+      completed: 40,
+      oldestPendingAgeSeconds: 95,
+    });
+
+    const res = await GET(makeRequest('GET', { authorization: `Bearer ${SECRET}` }));
+
+    expect(res.status).toBe(200);
+    const body = await res.json();
+    expect(body.data.stats).toEqual({
+      pending: 2,
+      processing: 1,
+      deadLetter: 3,
+      completed: 40,
+      oldestPendingAgeSeconds: 95,
+    });
+    expect(mocks.getQueueStats).toHaveBeenCalledTimes(1);
   });
 });

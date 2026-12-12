@@ -78,6 +78,54 @@ function startStaleRecoveryScheduler() {
   }, 60_000);
 }
 
+// ─── Queue health metrics ────────────────────────────────────────────────────
+
+export interface QueueStats {
+  /** Jobs waiting to run (pending rows claimable now or later). */
+  pending: number;
+  /** Jobs currently executing. */
+  processing: number;
+  /** Jobs that exhausted maxAttempts or had no handler — need operator review. */
+  deadLetter: number;
+  /** Seconds since the oldest pending job was enqueued (0 when queue empty). */
+  oldestPendingAgeSeconds: number;
+  /** Completed rows retained for audit (informational). */
+  completed: number;
+}
+
+/**
+ * Durable, DB-backed queue health snapshot for observability/alerting.
+ * Sourced from the Job table so the numbers are fleet-wide, not
+ * instance-local, and survive cold starts (the drain endpoint and any
+ * external monitor can call this without a warm in-process loop).
+ */
+export async function getQueueStats(): Promise<QueueStats> {
+  const now = new Date();
+
+  const [pending, processing, deadLetter, completed, oldestPending] =
+    await Promise.all([
+      prisma.job.count({ where: { status: 'pending' } }),
+      prisma.job.count({ where: { status: 'processing' } }),
+      prisma.job.count({ where: { status: 'deadLetter' } }),
+      prisma.job.count({ where: { status: 'completed' } }),
+      prisma.job.findFirst({
+        where: { status: 'pending' },
+        orderBy: { createdAt: 'asc' },
+        select: { createdAt: true },
+      }),
+    ]);
+
+  return {
+    pending,
+    processing,
+    deadLetter,
+    completed,
+    oldestPendingAgeSeconds: oldestPending
+      ? Math.max(0, Math.floor((now.getTime() - oldestPending.createdAt.getTime()) / 1000))
+      : 0,
+  };
+}
+
 // ─── Task registration / enqueue ─────────────────────────────────────────────
 
 export function registerTask<T = unknown>(type: string, handler: Handler<T>) {
