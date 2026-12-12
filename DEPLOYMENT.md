@@ -128,13 +128,24 @@ the server process. On serverless hosts the app also exposes an
 admin/scheduler-gated drain endpoint, and `vercel.json` schedules Vercel Cron
 to invoke it:
 
-- `vercel.json` schedules `GET /api/queue/drain` every 5 minutes (`*/5 * * * *`).
-  Vercel Cron automatically attaches `Authorization: Bearer $CRON_SECRET` when
-  the `CRON_SECRET` environment variable is set — generate one with
+- **Primary drain — inline:** every `enqueue()` (campaign sends, moderation
+  notifications) starts processing on the same serverless invocation via
+  Next.js `after()`, so queued work begins immediately without waiting for
+  any scheduler. The drain is bounded by the function's max duration; a
+  batch interrupted mid-flight is recovered by the stale-job watchdog and
+  re-run safely (job claiming is atomic, campaign sends are idempotent).
+- **Safety net — daily cron:** `vercel.json` schedules `GET /api/queue/drain`
+  once a day (02:05 UTC) to catch retries whose backoff has elapsed, jobs
+  enqueued outside a request scope, and stranded "processing" rows. Vercel
+  Cron automatically attaches `Authorization: Bearer $CRON_SECRET` when the
+  `CRON_SECRET` environment variable is set — generate one with
   `openssl rand -base64 24` and add it to your project's environment variables.
-- **Plan note:** the Vercel Hobby plan runs cron jobs at most once per day. Use
-  a Pro plan (or an external scheduler such as QStash) for the 5-minute cadence;
-  a once-daily schedule means queued work waits up to a day between drains.
+- **Plan note:** the once-daily schedule is intentional and works on the
+  Vercel Hobby plan (which caps crons at once per day). It is a safety net,
+  not the primary trigger, so no paid plan or external scheduler (e.g.
+  QStash) is required for near-real-time queue behavior. Admins can also
+  drain on demand from the dashboard (`POST /api/queue/drain` with an admin
+  session) at any time.
 - The endpoint is safe to call concurrently and fails closed: without
   `CRON_SECRET`, only an authenticated admin session can drain the queue.
 

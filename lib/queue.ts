@@ -1,4 +1,5 @@
 import { prisma } from "@/lib/prisma";
+import { after } from "next/server";
 import crypto from "crypto";
 import { captureQueueError } from "./observability";
 import {
@@ -159,9 +160,23 @@ export async function enqueue<T = unknown>(
 
   // Kick the processor immediately so a new job doesn't sit until the next
   // poll tick (which can be up to 30s away while the loop is backed off).
-  void processQueue().catch((err) => {
-    captureQueueError(err, { jobType: 'enqueue-kick' });
-  });
+  //
+  // after() keeps a serverless invocation alive until the drain finishes —
+  // a bare `void processQueue()` can be frozen mid-flight the moment the
+  // HTTP response is sent, stranding claimed jobs until the stale-job
+  // watchdog (or the scheduled drain) recovers them. On long-running hosts
+  // after() is a transparent wrapper. Outside a request scope (scripts,
+  // tests) after() throws; the fire-and-forget fallback covers those, and
+  // the vercel.json daily drain remains the platform-independent safety net.
+  const kick = () =>
+    processQueue().catch((err) => {
+      captureQueueError(err, { jobType: 'enqueue-kick' });
+    });
+  try {
+    after(kick);
+  } catch {
+    void kick();
+  }
 
   return task;
 }
