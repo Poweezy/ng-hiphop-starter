@@ -69,7 +69,9 @@ export async function DELETE(req: NextRequest, { params }: { params: Promise<{ i
     });
 
     recordRequest('DELETE', `/api/subscribers/${id}`, 204, performance.now() - start, requestId);
-    return NextResponse.json(null, { status: 204 });
+    // 204 must have a NULL body — NextResponse.json(null, …) serializes the
+    // string "null", which the Response constructor rejects outright.
+    return new NextResponse(null, { status: 204 });
   } catch (error) {
     console.error('Subscriber delete error:', error);
     recordRequest('DELETE', `/api/subscribers/${id}`, 500, performance.now() - start, requestId);

@@ -56,7 +56,9 @@ export async function DELETE(req: NextRequest, { params }: { params: Promise<{ p
 
     await prisma.competitionPrize.delete({ where: { id: prizeId } });
     recordRequest('DELETE', `/api/competitions/prizes/${prizeId}`, 204, performance.now() - start, requestId);
-    return NextResponse.json(null, { status: 204 });
+    // 204 must have a NULL body — NextResponse.json(null, …) serializes the
+    // string "null", which the Response constructor rejects outright.
+    return new NextResponse(null, { status: 204 });
   } catch (error) {
     console.error('Prize delete error:', error);
     recordRequest('DELETE', `/api/competitions/prizes/${prizeId}`, 500, performance.now() - start, requestId);
