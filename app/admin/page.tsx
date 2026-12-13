@@ -14,14 +14,80 @@ export default async function AdminPage() {
 
     const [slogan, songs, quotes, graffiti, users, competitions, submissions, winners, subscribers] = await Promise.all([
         prisma.slogan.findUnique({ where: { id: 1 } }),
-        prisma.song.findMany({ orderBy: { createdAt: 'desc' }, take: 100 }),
-        prisma.quoteSubmission.findMany({ orderBy: { createdAt: 'desc' }, take: 200 }),
-        prisma.graffitiSubmission.findMany({ orderBy: { createdAt: 'desc' }, take: 200 }),
-        prisma.user.findMany({ orderBy: { createdAt: 'desc' }, take: 100 }),
+        // RSC payload diet (audit L4): every heavy query below selects exactly
+        // the columns the admin panels render — no storage keys, scan results,
+        // or credentials cross the server/client boundary. Panels paginate
+        // client-side over these first pages.
+        prisma.song.findMany({
+            orderBy: { createdAt: 'desc' },
+            take: 100,
+            select: {
+                id: true,
+                title: true,
+                description: true,
+                file_url: true,
+                cover_url: true,
+                is_active: true,
+                distribution_links: true,
+                publisher_link: true,
+            },
+        }),
+        prisma.quoteSubmission.findMany({
+            orderBy: { createdAt: 'desc' },
+            take: 200,
+            select: {
+                id: true,
+                quote_text: true,
+                submitted_by: true,
+                approved: true,
+                is_featured: true,
+                display_until: true,
+                createdAt: true,
+            },
+        }),
+        prisma.graffitiSubmission.findMany({
+            orderBy: { createdAt: 'desc' },
+            take: 200,
+            select: {
+                id: true,
+                image_url: true,
+                artist_name: true,
+                approved: true,
+                display_until: true,
+                createdAt: true,
+            },
+        }),
+        prisma.user.findMany({
+            orderBy: { createdAt: 'desc' },
+            take: 100,
+            select: {
+                id: true,
+                email: true,
+                role: true,
+                createdAt: true,
+                updatedAt: true,
+            },
+        }),
         prisma.lyricCompetition.findMany({
             orderBy: { createdAt: 'desc' },
             take: 100,
-            include: {
+            select: {
+                id: true,
+                title: true,
+                description: true,
+                type: true,
+                status: true,
+                slug: true,
+                startDate: true,
+                endDate: true,
+                submissionDeadline: true,
+                bannerUrl: true,
+                shortDescription: true,
+                socialSharingText: true,
+                viewCount: true,
+                is_active: true,
+                createdAt: true,
+                updatedAt: true,
                 _count: {
                     select: {
                         subscribers: true,
@@ -45,7 +111,18 @@ export default async function AdminPage() {
         prisma.winner.findMany({
             orderBy: { winningDate: 'desc' },
             take: 100,
-            include: {
+            select: {
+                id: true,
+                competitionId: true,
+                prizeId: true,
+                submissionId: true,
+                position: true,
+                prizeName: true,
+                cashAmount: true,
+                winningDate: true,
+                selectedBy: true,
+                announcementStatus: true,
+                createdAt: true,
                 submission: {
                     select: {
                         artistAlias: true,
@@ -53,6 +130,7 @@ export default async function AdminPage() {
                         songTitle: true,
                     },
                 },
+                // WinnersPanel search keys on the competition title.
                 competition: {
                     select: { id: true, title: true },
                 },
@@ -61,7 +139,19 @@ export default async function AdminPage() {
         prisma.subscriber.findMany({
             orderBy: { createdAt: 'desc' },
             take: 200,
-            include: {
+            select: {
+                id: true,
+                email: true,
+                name: true,
+                competitionId: true,
+                source: true,
+                consentStatus: true,
+                consentTimestamp: true,
+                subscriptionStatus: true,
+                unsubscribedAt: true,
+                lastEmailSentAt: true,
+                createdAt: true,
+                updatedAt: true,
                 competition: {
                     select: { id: true, title: true },
                 },
@@ -134,7 +224,11 @@ export default async function AdminPage() {
                 cashAmount: serializeDecimal(w.cashAmount),
                 submission: w.submission ? {
                     artistAlias: w.submission.artistAlias,
-                    lyrics: w.submission.lyrics,
+                    // WinnersPanel renders at most the first 120 chars (plus a
+                    // "…" when longer), so shipping a 150-char prefix produces
+                    // identical output without hauling full 5KB lyrics for 100
+                    // winners across the RSC boundary.
+                    lyrics: w.submission.lyrics.slice(0, 150),
                     songTitle: w.submission.songTitle,
                 } : undefined,
             })) as WinnerSummary[]}
