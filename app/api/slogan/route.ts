@@ -1,4 +1,4 @@
-import { NextRequest, NextResponse } from 'next/server';
+import { NextRequest } from 'next/server';
 import { prisma } from '@/app/db';
 import { sloganUpdateSchema } from '@/lib/validations';
 import { requireAdmin } from '@/app/api/_lib/admin';
@@ -36,7 +36,9 @@ export async function POST(req: NextRequest) {
             const cached = getCachedIdempotentResponse(idempotencyKey);
             if (cached) {
                 recordRequest('POST', '/api/slogan', cached.status, performance.now() - start, requestId);
-                return NextResponse.json(cached.response, { status: cached.status });
+                // Replay must use the same {data: …} envelope as the original
+                // create path (successResponse) — consistent client contract.
+                return successResponse(cached.response, cached.status);
             }
         }
         
