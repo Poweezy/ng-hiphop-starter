@@ -1,6 +1,7 @@
 # Testing baseline
 
 **Assessment date:** 2026-11-02  
+**Update 2026-12-13:** the suite grew from 25 files / 152 tests to **60 files / 375 tests**; 43 of 44 API route files now have co-located suites (only `auth/[...nextauth]`, a framework handler, is untested). All 375 pass on Node 22-equivalent local runs; lint stands at 0 errors / 45 warnings; `npm audit --omit=dev` exits 0. Remaining gaps are unchanged in kind: no component/browser tests, no coverage thresholds, no secret scanning (see TECHNICAL_DEBT.md quality row).
 **Environment:** Windows; Node 24.19.0, npm 11.17.0; local `.env` present but not inspected.
 
 ## Current verification results

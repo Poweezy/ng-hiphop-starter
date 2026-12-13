@@ -98,3 +98,5 @@ Dependencies: CF-0 → CF-1/2/3 (parallelizable) → CF-4. Database provider dec
 ## 10. Config sketch
 
 `wrangler.jsonc`: `compatibility_date` ≥ 2025-09; flag `nodejs_compat`; bindings: `HYPERDRIVE`, R2 buckets `MEDIA` + `QUARANTINE`; vars/secrets `UPSTASH_REDIS_REST_URL/TOKEN`, `SENDGRID_API_KEY`, `NEXTAUTH_SECRET`; cron `"* * * * *"`. Exact keys finalized per the chosen adapter's docs at CF-0.
+
+> **Note (2026-12-13):** since this plan was drafted, the Vercel deployment gained an inline queue drain — every `enqueue()` processes the batch via Next.js `after()` (see `lib/queue.ts` and `DEPLOYMENT.md` §4), with a once-daily cron as safety net. Under that design H-6 is already mitigated on Vercel, and a Cloudflare Cron Trigger only needs to be a *safety net* (a less frequent schedule such as `"5 2 * * *"` is sufficient; the every-minute sketch above predates the inline-drain change). Re-validate at CF-0 against the then-current implementation.
