@@ -38,6 +38,16 @@ describe('/api/competitions/prizes/[prizeId] (admin-gated)', () => {
       expect(mocks.update).not.toHaveBeenCalled();
     });
 
+    it('rejects invalid payloads (400) — this PATCH is schema-validated like every other route', async () => {
+      for (const body of [{ position: -3 }, { position: 'two' }, { name: '' }]) {
+        const res = await PATCH(new NextRequest(ENDPOINT, { method: 'PATCH', body: JSON.stringify(body) }), routeCtx);
+        const data = await res.json();
+        expect(res.status).toBe(400);
+        expect(data.error?.code).toBe('VALIDATION_ERROR');
+      }
+      expect(mocks.update).not.toHaveBeenCalled();
+    });
+
     it('applies only provided fields and serializes cashAmount to a number', async () => {
       const res = await PATCH(
         new NextRequest(ENDPOINT, { method: 'PATCH', body: JSON.stringify({ name: 'Second place', position: 2 }) }),

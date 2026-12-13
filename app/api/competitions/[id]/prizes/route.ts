@@ -23,7 +23,9 @@ export async function GET(req: NextRequest, { params }: { params: Promise<{ id: 
 
     const serialized = prizes.map((p) => ({
       ...p,
-      cashAmount: Number(p.cashAmount ?? null),
+      // Absent cash amounts serialize as null (not 0) so non-cash prizes
+      // (trophies) do not render as "$0" in the admin UI.
+      cashAmount: p.cashAmount == null ? null : Number(p.cashAmount),
     }));
 
     recordRequest('GET', `/api/competitions/${id}/prizes`, 200, performance.now() - start, requestId);
@@ -67,7 +69,7 @@ export async function POST(req: NextRequest, { params }: { params: Promise<{ id:
 
     const serialized = {
       ...prize,
-      cashAmount: Number(prize.cashAmount ?? null),
+      cashAmount: prize.cashAmount == null ? null : Number(prize.cashAmount),
     };
 
     recordRequest('POST', `/api/competitions/${id}/prizes`, 201, performance.now() - start, requestId);

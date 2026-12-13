@@ -90,6 +90,14 @@ export const competitionPrizeSchema = z.object({
   description: z.string().max(500).optional().nullable(),
 });
 
+// Partial update for an existing prize (PATCH /api/competitions/prizes/[prizeId]).
+export const competitionPrizeUpdateSchema = z.object({
+  name: z.string().min(1).max(200).trim().optional(),
+  position: z.number().int().positive().optional(),
+  cashAmount: z.number().nonnegative().optional().nullable(),
+  description: z.string().max(500).optional().nullable(),
+});
+
 export const lyricSubmissionSchema = z.object({
   competitionId: z.string().cuid(),
   artistAlias: z.string().min(1).max(100).trim(),

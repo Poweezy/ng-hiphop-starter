@@ -90,7 +90,9 @@ export async function POST(req: NextRequest) {
 
         const validation = quoteSubmissionSchema.safeParse(normalized);
         if (!validation.success) {
-            console.error('Quote validation failed:', validation.error.issues, normalized);
+            // Log issue metadata only — the submitted name/quote are personal
+            // data and must not land in server logs (audit L2).
+            console.error('Quote validation failed:', validation.error.issues);
             recordRequest('POST', '/api/quotes', 400, performance.now() - start, requestId);
             return errorResponse('Invalid input', 400, 'VALIDATION_ERROR', validation.error.issues);
         }

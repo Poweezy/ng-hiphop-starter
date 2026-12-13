@@ -58,12 +58,10 @@ describe('/api/competitions/[id]/prizes (admin-gated)', () => {
       const body = await res.json();
 
       expect(res.status).toBe(200);
-      // Documented current behavior: Number(null ?? null) === 0, so an absent
-      // cash amount serializes as 0 rather than null. Hardening idea: map
-      // null to null so non-cash prizes (trophies) do not display as "$0".
+      // Absent cash amounts stay null — non-cash prizes must not render as "$0".
       expect(body.data).toEqual([
         { id: 'p1', position: 1, name: 'First', cashAmount: 250.5 },
-        { id: 'p2', position: 2, name: 'Second', cashAmount: 0 },
+        { id: 'p2', position: 2, name: 'Second', cashAmount: null },
       ]);
       expect(mocks.findMany).toHaveBeenCalledWith({
         where: { competitionId: 'comp1' },

@@ -139,13 +139,25 @@ describe('/api/quotes', () => {
       expect(mocks.create).not.toHaveBeenCalled();
     });
 
-    it('rejects invalid submissions (400)', async () => {
-      const res = await POST(postRequest({ name: 'E', quote: 'hi' }));
-      const body = await res.json();
+    it('rejects invalid submissions (400) without logging the personal data (audit L2)', async () => {
+      const consoleSpy = vi.spyOn(console, 'error').mockImplementation(() => {});
 
-      expect(res.status).toBe(400);
-      expect(body.error?.code).toBe('VALIDATION_ERROR');
-      expect(mocks.create).not.toHaveBeenCalled();
+      try {
+        const submittedBy = 'Sneaky Log Prospector';
+        const quote = 'hi'; // too short — forces the validation-failure log path
+        const res = await POST(postRequest({ name: submittedBy, quote }));
+        const body = await res.json();
+
+        expect(res.status).toBe(400);
+        expect(body.error?.code).toBe('VALIDATION_ERROR');
+        expect(mocks.create).not.toHaveBeenCalled();
+
+        const logged = consoleSpy.mock.calls.map((c) => c.join(' ')).join('\n');
+        expect(logged).not.toContain(submittedBy);
+        expect(logged).not.toContain(quote);
+      } finally {
+        consoleSpy.mockRestore();
+      }
     });
 
     it('creates the quote and fires the moderation notification', async () => {

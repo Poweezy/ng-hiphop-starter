@@ -46,17 +46,26 @@ export async function POST(req: NextRequest, { params }: { params: Promise<{ id:
     // A missing or empty filter must never widen the audience. The send service
     // re-checks consent immediately before delivery.
     if (recipientIds.length === 0 && campaign.recipientFilter) {
+      let filter: { competitionId?: string; source?: string };
+      try {
+        filter = JSON.parse(campaign.recipientFilter);
+      } catch {
+        // Fail closed: an unparseable filter previously widened the
+        // audience to ALL verified subscribers. Refuse instead.
+        recordRequest('POST', `/api/campaigns/${id}/send`, 500, performance.now() - start, requestId);
+        return errorResponse(
+          'Stored recipient filter is not valid JSON — fix the campaign audience before sending',
+          500,
+          'INVALID_RECIPIENT_FILTER',
+        );
+      }
+
       const where: Record<string, unknown> = {
         subscriptionStatus: 'active',
         consentStatus: 'verified',
       };
-      try {
-        const filter = JSON.parse(campaign.recipientFilter);
-        if (filter.competitionId) where.competitionId = filter.competitionId;
-        if (filter.source) where.source = filter.source;
-      } catch {
-        // ignore parse errors
-      }
+      if (filter.competitionId) where.competitionId = filter.competitionId;
+      if (filter.source) where.source = filter.source;
 
       const subscribers = await prisma.subscriber.findMany({
         where,

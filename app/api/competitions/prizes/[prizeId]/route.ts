@@ -1,6 +1,7 @@
 import { NextRequest, NextResponse } from 'next/server';
 import { prisma } from '@/app/db';
 import { requireAdmin } from '@/app/api/_lib/admin';
+import { competitionPrizeUpdateSchema } from '@/lib/validations';
 import { getRequestId, errorResponse, successResponse } from '@/lib/api';
 import { recordRequest } from '@/lib/observability';
 
@@ -16,7 +17,13 @@ export async function PATCH(req: NextRequest, { params }: { params: Promise<{ pr
     }
 
     const body = await req.json();
-    const { name, position, cashAmount, description } = body;
+    const validation = competitionPrizeUpdateSchema.safeParse(body);
+    if (!validation.success) {
+      recordRequest('PATCH', `/api/competitions/prizes/${prizeId}`, 400, performance.now() - start, requestId);
+      return errorResponse('Invalid input', 400, 'VALIDATION_ERROR', validation.error.issues);
+    }
+
+    const { name, position, cashAmount, description } = validation.data;
 
     const updateData: Record<string, unknown> = {};
     if (name !== undefined) updateData.name = name;
@@ -31,7 +38,7 @@ export async function PATCH(req: NextRequest, { params }: { params: Promise<{ pr
 
     const serialized = {
       ...prize,
-      cashAmount: Number(prize.cashAmount ?? null),
+      cashAmount: prize.cashAmount == null ? null : Number(prize.cashAmount),
     };
 
     recordRequest('PATCH', `/api/competitions/prizes/${prizeId}`, 200, performance.now() - start, requestId);

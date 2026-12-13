@@ -164,14 +164,9 @@ describe('POST /api/campaigns/[id]/send (admin-gated)', () => {
     );
   });
 
-  it('falls back to the consent filter on corrupt recipientIds; a corrupt filter yields the base consent audience only', async () => {
-    // Documented current behavior: corrupt recipientIds JSON falls through to
-    // the filter path, and a corrupt filter is ignored — leaving the base
-    // active+verified consent guard as the only constraint (no
-    // competitionId/source narrowing). Hardening idea: fail the request when
-    // recipientFilter JSON is unparseable instead of silently widening.
+  it('falls back to the consent filter when recipientIds are corrupt but the filter is valid', async () => {
     mocks.findUnique.mockResolvedValue(
-      campaignRow({ recipientIds: '{not-json', recipientFilter: '{also-bad' }),
+      campaignRow({ recipientIds: '{not-json', recipientFilter: JSON.stringify({ competitionId: 'comp1' }) }),
     );
     mocks.subscriberFindMany.mockResolvedValue([{ id: 'sub-a' }]);
 
@@ -181,13 +176,30 @@ describe('POST /api/campaigns/[id]/send (admin-gated)', () => {
     expect(res.status).toBe(200);
     expect(body.data.recipientCount).toBe(1);
     expect(mocks.subscriberFindMany).toHaveBeenCalledWith({
-      where: { subscriptionStatus: 'active', consentStatus: 'verified' },
+      where: { subscriptionStatus: 'active', consentStatus: 'verified', competitionId: 'comp1' },
       select: { id: true },
     });
     expect(mocks.enqueue).toHaveBeenCalledWith(
       'campaign.send_email',
       expect.objectContaining({ recipientIds: ['sub-a'] }),
     );
+  });
+
+  it('fails closed on an unparseable stored filter instead of blasting all verified subscribers', async () => {
+    // Previously a corrupt filter was silently ignored, widening the audience
+    // to every active+verified subscriber. It must now refuse.
+    mocks.findUnique.mockResolvedValue(
+      campaignRow({ recipientIds: '{not-json', recipientFilter: '{also-bad' }),
+    );
+
+    const res = await POST(makeRequest('c1'), routeCtx('c1'));
+    const body = await res.json();
+
+    expect(res.status).toBe(500);
+    expect(body.error?.code).toBe('INVALID_RECIPIENT_FILTER');
+    expect(mocks.subscriberFindMany).not.toHaveBeenCalled();
+    expect(mocks.update).not.toHaveBeenCalled();
+    expect(mocks.enqueue).not.toHaveBeenCalled();
   });
 
   it('maps enqueue failures to a 500 without leaking internals', async () => {
