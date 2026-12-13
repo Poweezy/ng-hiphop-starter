@@ -31,3 +31,10 @@ jobs:
         run: npm run lint
       - name: Test
         run: npm test -- --run
+        # Matches ci.yml — lib/env.ts validates these at import time, so the
+        # provider-selection suite cannot boot the Prisma client without them.
+        env:
+          NEXTAUTH_SECRET: ci-test-secret-0123456789abcdef0123456789
+          NEXTAUTH_URL: http://localhost:3000
+          DATABASE_URL: postgresql://postgres:postgres@localhost:5432/ng_hiphop?sslmode=require
+          ADMIN_RESET_SECRET: test-reset-secret
