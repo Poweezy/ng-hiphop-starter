@@ -1,4 +1,4 @@
-import { NextRequest, NextResponse } from 'next/server';
+import { NextRequest } from 'next/server';
 import { prisma } from '@/app/db';
 import { auth } from '@/lib/auth';
 import { quoteSubmissionSchema, quoteUpdateSchema } from '@/lib/validations';
@@ -74,7 +74,10 @@ export async function POST(req: NextRequest) {
         if (idempotencyKey) {
             const cached = getCachedIdempotentResponse(idempotencyKey);
             if (cached) {
-                return NextResponse.json(cached.response, { status: cached.status });
+                // Replay must use the same {data: …} envelope as the original
+                // create path (successResponse), otherwise retrying clients
+                // receive a different response shape than their first request.
+                return successResponse(cached.response, cached.status);
             }
         }
 
