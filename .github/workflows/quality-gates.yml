@@ -11,7 +11,11 @@ permissions:
 
 jobs:
   node-quality:
-    if: ${{ hashFiles('package.json', 'package-lock.json') != '' }}
+    # NOTE: no job-level `if` here — `hashFiles` is not available in
+    # jobs.<job_id>.if, and its presence made GitHub reject this workflow at
+    # startup (every run failed in 0s since introduction). Both files this
+    # condition tested are always present in the repo, so the guard was a
+    # no-op anyway.
     runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@v4
